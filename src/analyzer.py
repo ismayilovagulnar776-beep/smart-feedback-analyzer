@@ -1,7 +1,7 @@
 """LLM (Gemini) ilə ton + mövzu + confidence analizi.
 
-Sarkazm ON: xüsusi sarkazm qaydaları prompt-a əlavə olunur.
-Sarkazm OFF: xüsusi sarkazm qaydaları tətbiq edilmir və is_sarcastic=False qaytarılır.
+Sarkazm ON: xüsusi sarkazm qaydaları aktivdir.
+Sarkazm OFF: sarkazm aşkarlanması nəticə səviyyəsində də deaktiv edilir.
 """
 import json
 import logging
@@ -70,10 +70,11 @@ SPECIAL SARCASM DETECTION RULES:
 
 
 NO_SARCASM_RULES = """
-SARCASM ABLATION MODE:
-- Do NOT apply any special sarcasm-detection rules or sarcasm-specific examples.
-- Do not make a separate sarcasm judgment. Always set "is_sarcastic" to false.
-- Classify sentiment using the ordinary sentiment instructions above.
+SARCASM DISABLED:
+- Do not detect, label, or report sarcasm.
+- Always return "is_sarcastic": false for every review.
+- Do not use sarcasm-specific examples or rules.
+- Classify sentiment and topics using only the ordinary definitions above.
 """
 
 
@@ -109,29 +110,46 @@ def parse_response(raw: str, n: int) -> dict[int, LLMItem]:
         if 1 <= key <= n and key not in out:
             out[key] = item
     if len(out) != n:
-        raise ValueError(f"Model {n} rəydən yalnız {len(out)}-i üçün etibarlı nəticə qaytardı")
+        raise ValueError(
+            f"Model {n} rəydən yalnız {len(out)}-i üçün etibarlı nəticə qaytardı"
+        )
     return out
 
 
-def make_result(text: str, item: LLMItem) -> dict:
+def make_result(
+    text: str,
+    item: LLMItem,
+    sarcasm_enabled: bool = True,
+) -> dict:
+    # OFF rejimində model nə qaytarırsa qaytarsın, tətbiqdə sarkazm false olur.
+    is_sarcastic = bool(item.is_sarcastic) if sarcasm_enabled else False
+
     return {
         "text": text,
         "sentiment": item.sentiment,
         "topics": item.topics,
-        "confidence": round(item.confidence, 2),
-        "is_sarcastic": item.is_sarcastic,
-        "needs_review": item.is_sarcastic or item.confidence < LOW_CONFIDENCE,
+        "confidence": round(float(item.confidence), 2),
+        "is_sarcastic": is_sarcastic,
+        "needs_review": is_sarcastic or item.confidence < LOW_CONFIDENCE,
         "language": detect_language(text),
         "status": "ok",
         "error": None,
+        "sarcasm_enabled": sarcasm_enabled,
     }
 
 
 def error_result(text: str, message: str) -> dict:
     return {
-        "text": text, "sentiment": None, "topics": [], "confidence": 0.0,
-        "is_sarcastic": False, "needs_review": True,
-        "language": detect_language(text), "status": "error", "error": message,
+        "text": text,
+        "sentiment": None,
+        "topics": [],
+        "confidence": 0.0,
+        "is_sarcastic": False,
+        "needs_review": True,
+        "language": detect_language(text),
+        "status": "error",
+        "error": message,
+        "sarcasm_enabled": False,
     }
 
 
@@ -158,8 +176,9 @@ class GeminiAnalyzer:
         self.max_retries = max_retries
         self.parse_retries = parse_retries
         self.backoff_base = backoff_base
-        # Cache açarı rejimi də ehtiva edir: ON/OFF nəticələri qarışmır.
-        self._cache: dict[tuple[bool, str], LLMItem] = {}
+
+        # Cache açarında model, rejim və rəy birlikdə saxlanılır.
+        self._cache: dict[tuple[str, bool, str], LLMItem] = {}
 
         if client is None:
             api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
@@ -188,10 +207,16 @@ class GeminiAnalyzer:
                 return response.text or ""
             except Exception as exc:
                 message = str(exc)
-                transient = any(x in message for x in ("429", "RESOURCE_EXHAUSTED", "500", "503", "UNAVAILABLE"))
+                transient = any(
+                    x in message
+                    for x in ("429", "RESOURCE_EXHAUSTED", "500", "503", "UNAVAILABLE")
+                )
                 if transient and attempt < self.max_retries:
                     wait = self.backoff_base * (2 ** attempt)
-                    log.warning("Gemini API xətası. %.1f saniyə sonra yenidən yoxlanılır.", wait)
+                    log.warning(
+                        "Gemini API xətası. %.1f saniyə sonra yenidən yoxlanılır.",
+                        wait,
+                    )
                     time.sleep(wait)
                     continue
                 raise
@@ -227,14 +252,19 @@ class GeminiAnalyzer:
                 results[i] = error_result(originals[i], err)
                 continue
 
-            cache_key = (self.sarcasm_rules, cleaned)
+            cache_key = (self.model, self.sarcasm_rules, cleaned)
             if cache_key in self._cache:
-                results[i] = make_result(originals[i], self._cache[cache_key])
+                results[i] = make_result(
+                    originals[i],
+                    self._cache[cache_key],
+                    sarcasm_enabled=self.sarcasm_rules,
+                )
             else:
                 todo.setdefault(cleaned, []).append(i)
 
         unique = list(todo)
-        total, done = len(unique), 0
+        total = len(unique)
+        done = 0
 
         for start in range(0, total, self.batch_size):
             chunk = unique[start:start + self.batch_size]
@@ -242,17 +272,24 @@ class GeminiAnalyzer:
 
             for j, cleaned in enumerate(chunk, start=1):
                 item = items.get(j)
+
                 if item is not None:
+                    # OFF rejimində LLM-in qaytardığı sarkazm flag-i məcburi söndürülür.
                     if not self.sarcasm_rules:
                         item = item.model_copy(update={"is_sarcastic": False})
-                    self._cache[(self.sarcasm_rules, cleaned)] = item
+
+                    self._cache[(self.model, self.sarcasm_rules, cleaned)] = item
                     result_error = None
                 else:
                     result_error = error or "Model nəticəsi natamamdır."
 
                 for index in todo[cleaned]:
                     results[index] = (
-                        make_result(originals[index], item)
+                        make_result(
+                            originals[index],
+                            item,
+                            sarcasm_enabled=self.sarcasm_rules,
+                        )
                         if item is not None
                         else error_result(originals[index], result_error)
                     )
