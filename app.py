@@ -79,18 +79,25 @@ def get_analyzer(mode: str, model: str, sarcasm: bool):
 def chips(topics: list[str]) -> str:
     if not topics:
         return '<span class="chip none">Mövzu tapılmadı</span>'
-    return "".join(f'<span class="chip">{TOPIC_LABELS_AZ[t]}</span>' for t in topics)
+    return "".join(
+        f'<span class="chip">{TOPIC_LABELS_AZ[t]}</span>'
+        for t in topics if t in TOPIC_LABELS_AZ
+    )
 
 
 def card(label: str, value: str, sub: str = "") -> str:
     extra = f'<div class="sub">{sub}</div>' if sub else ""
-    return f'<div class="card"><div class="label">{label}</div><div class="value">{value}</div>{extra}</div>'
+    return (
+        f'<div class="card"><div class="label">{label}</div>'
+        f'<div class="value">{value}</div>{extra}</div>'
+    )
 
 
-def show_single(result: dict) -> None:
+def show_single(result: dict, sarcasm_enabled: bool = True) -> None:
     if result["status"] != "ok":
         st.error(f"Analiz alınmadı: {result['error']}")
         return
+
     sentiment = result["sentiment"]
     c1, c2, c3 = st.columns(3)
     c1.markdown(
@@ -108,7 +115,15 @@ def show_single(result: dict) -> None:
         f'<div class="card"><div class="label">Mövzu</div>{chips(result["topics"])}</div>',
         unsafe_allow_html=True,
     )
-    if result["is_sarcastic"]:
+
+    # UI-da da OFF rejimi üçün sarkazm flag-i nəzərə alınmır.
+    is_sarcastic = (
+        sarcasm_enabled
+        and result.get("sarcasm_enabled", True)
+        and result.get("is_sarcastic", False)
+    )
+
+    if is_sarcastic:
         st.markdown(
             '<div class="warn">🎭 <b>Sarkazm ehtimalı:</b> rəy ironik görünür. '
             'Nəticəni əl ilə yoxlamaq məsləhətdir.</div>',
@@ -119,8 +134,12 @@ def show_single(result: dict) -> None:
             '<div class="warn">⚠️ <b>Etibarlılıq aşağıdır.</b> Nəticəni əl ilə yoxlayın.</div>',
             unsafe_allow_html=True,
         )
+
     with st.expander("JSON nəticəsi"):
-        st.json({key: result[key] for key in ("text", "sentiment", "topics", "confidence", "is_sarcastic")})
+        st.json({
+            key: result[key]
+            for key in ("text", "sentiment", "topics", "confidence", "is_sarcastic")
+        })
 
 
 def stat_cards(stats: dict) -> None:
@@ -129,7 +148,8 @@ def stat_cards(stats: dict) -> None:
         data = stats["sentiment"][sentiment]
         col.markdown(
             f'<div class="stat {sentiment}"><div class="num">{data["percent"]:.0f}%</div>'
-            f'<div class="lbl">{sentiment.capitalize()}</div><div class="cnt">{data["count"]} rəy</div></div>',
+            f'<div class="lbl">{sentiment.capitalize()}</div>'
+            f'<div class="cnt">{data["count"]} rəy</div></div>',
             unsafe_allow_html=True,
         )
     top = stats["top_topic"]
@@ -149,20 +169,29 @@ def charts(stats: dict) -> None:
     donut = go.Figure(go.Pie(
         labels=[key.capitalize() for key in sentiment],
         values=[sentiment[key]["count"] for key in sentiment],
-        hole=0.62, sort=False,
+        hole=0.62,
+        sort=False,
         marker=dict(colors=[COLORS[key] for key in sentiment]),
         textinfo="percent",
     ))
-    donut.update_layout(title="Ton bölgüsü", height=330, margin=dict(t=50, b=10, l=10, r=10))
+    donut.update_layout(
+        title="Ton bölgüsü", height=330,
+        margin=dict(t=50, b=10, l=10, r=10),
+    )
     left.plotly_chart(donut, use_container_width=True)
 
     topics = stats["topics"]
     bar = go.Figure(go.Bar(
         x=list(topics.values()),
         y=[TOPIC_LABELS_AZ[key] for key in topics],
-        orientation="h", text=list(topics.values()), textposition="outside",
+        orientation="h",
+        text=list(topics.values()),
+        textposition="outside",
     ))
-    bar.update_layout(title="Mövzular üzrə say", height=330, margin=dict(t=50, b=10, l=10, r=30))
+    bar.update_layout(
+        title="Mövzular üzrə say", height=330,
+        margin=dict(t=50, b=10, l=10, r=30),
+    )
     right.plotly_chart(bar, use_container_width=True)
 
 
@@ -170,7 +199,9 @@ def results_table(results: list[dict]) -> pd.DataFrame:
     return pd.DataFrame([{
         "Rəy": item["text"],
         "Ton": item["sentiment"],
-        "Mövzu": ", ".join(TOPIC_LABELS_AZ[t] for t in item["topics"]),
+        "Mövzu": ", ".join(
+            TOPIC_LABELS_AZ[t] for t in item["topics"] if t in TOPIC_LABELS_AZ
+        ),
         "Etibarlılıq": item["confidence"],
         "Sarkazm": item["is_sarcastic"],
         "Yoxla": item["needs_review"],
@@ -183,7 +214,8 @@ def results_table(results: list[dict]) -> pd.DataFrame:
 with st.sidebar:
     st.markdown("### ⚙️ Parametrlər")
     mode_label = st.radio(
-        "Analiz modeli", ["Gemini (LLM)", "Baseline (açar sözlər)"],
+        "Analiz modeli",
+        ["Gemini (LLM)", "Baseline (açar sözlər)"],
         help="Baseline API açarı tələb etmir.",
     )
     mode = "llm" if mode_label.startswith("Gemini") else "baseline"
@@ -191,8 +223,9 @@ with st.sidebar:
     sarcasm = True
     if mode == "llm":
         sarcasm = st.toggle(
-            "Sarkazm qaydaları", value=True,
-            help="ON: xüsusi sarkazm qaydaları aktivdir. OFF: xüsusi qaydalar deaktivdir.",
+            "Sarkazm qaydaları",
+            value=True,
+            help="ON: xüsusi sarkazm qaydaları aktivdir. OFF: sarkazm aşkarlanması deaktivdir.",
         )
 
 try:
@@ -212,14 +245,15 @@ st.markdown(
 if analyzer is None:
     st.stop()
 
-# Rejim dəyişdikdə əvvəlki rejimdə hesablanmış nəticələri göstərmə.
+# Rejim dəyişəndə əvvəlki rejimin nəticələri silinir.
 current_config = (mode, model_name, sarcasm)
 if st.session_state.get("active_config") != current_config:
     st.session_state["active_config"] = current_config
-    st.session_state.pop("single_result", None)
-    st.session_state.pop("single_result_config", None)
-    st.session_state.pop("bulk_results", None)
-    st.session_state.pop("bulk_results_config", None)
+    for key in (
+        "single_result", "single_result_config",
+        "bulk_results", "bulk_results_config",
+    ):
+        st.session_state.pop(key, None)
 
 metrics_path = Path("results/metrics.json")
 if metrics_path.exists():
@@ -231,8 +265,13 @@ else:
 with tab1:
     st.markdown('<div class="section-title">Rəyi daxil edin</div>', unsafe_allow_html=True)
     st.session_state.setdefault("review_text", "")
-    st.text_area("Rəy mətni", key="review_text", height=110, label_visibility="collapsed",
-                 placeholder="Məsələn: Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.")
+    st.text_area(
+        "Rəy mətni",
+        key="review_text",
+        height=110,
+        label_visibility="collapsed",
+        placeholder="Məsələn: Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.",
+    )
 
     def use_example(value: str) -> None:
         st.session_state["review_text"] = value
@@ -242,7 +281,9 @@ with tab1:
     for index, (col, example) in enumerate(zip(example_cols, EXAMPLES)):
         col.button(
             example if len(example) < 34 else example[:32] + "…",
-            key=f"example_{index}", on_click=use_example, args=(example,),
+            key=f"example_{index}",
+            on_click=use_example,
+            args=(example,),
         )
 
     if st.button("🔍 Analiz et", type="primary"):
@@ -259,13 +300,18 @@ with tab1:
         and st.session_state.get("single_result_config") == current_config
     ):
         st.markdown('<div class="section-title">Nəticə</div>', unsafe_allow_html=True)
-        show_single(st.session_state["single_result"])
+        show_single(
+            st.session_state["single_result"],
+            sarcasm_enabled=(mode == "llm" and sarcasm),
+        )
 
 with tab2:
     st.markdown('<div class="section-title">Rəy mənbəyi</div>', unsafe_allow_html=True)
     source = st.radio(
-        "Mənbə", ["CSV yüklə", "Siyahı yapışdır", "Demo data"],
-        horizontal=True, label_visibility="collapsed",
+        "Mənbə",
+        ["CSV yüklə", "Siyahı yapışdır", "Demo data"],
+        horizontal=True,
+        label_visibility="collapsed",
     )
     texts: list[str] = []
 
@@ -280,21 +326,29 @@ with tab2:
             except Exception as exc:
                 data_frame = None
                 st.error(f"CSV oxunmadı: {exc}")
+
             if data_frame is not None and not data_frame.empty:
                 guess = next(
-                    (col for col in data_frame.columns
-                     if str(col).lower() in ("text", "review", "rəy", "comment", "summary_az", "review_az")),
+                    (
+                        col for col in data_frame.columns
+                        if str(col).lower() in (
+                            "text", "review", "rəy", "comment", "summary_az", "review_az"
+                        )
+                    ),
                     data_frame.columns[0],
                 )
                 selected_col = st.selectbox(
-                    "Rəylərin sütunu", data_frame.columns,
+                    "Rəylərin sütunu",
+                    data_frame.columns,
                     index=list(data_frame.columns).index(guess),
                 )
                 texts = data_frame[selected_col].dropna().astype(str).tolist()
                 st.caption(f"{len(texts)} rəy tapıldı.")
+
     elif source == "Siyahı yapışdır":
         raw_text = st.text_area("Hər sətirdə bir rəy", height=160, key="bulk_paste")
         texts = [line.strip() for line in raw_text.splitlines() if line.strip()]
+
     else:
         demo_path = Path("data/sample_reviews.csv")
         if demo_path.exists():
@@ -310,7 +364,9 @@ with tab2:
         progress_bar = st.progress(0.0, text="Analiz gedir...")
         bulk_results = analyzer.analyze_bulk(
             texts,
-            progress=lambda done, total: progress_bar.progress(done / total, text=f"{done}/{total} rəy"),
+            progress=lambda done, total: progress_bar.progress(
+                done / total, text=f"{done}/{total} rəy"
+            ),
         )
         progress_bar.empty()
         st.session_state["bulk_results"] = bulk_results
@@ -334,12 +390,24 @@ with tab2:
         table = results_table(results)
         st.dataframe(table, use_container_width=True, height=380, hide_index=True)
         d1, d2, d3, _ = st.columns([1, 1, 1, 2])
-        d1.download_button("⬇️ CSV", table.to_csv(index=False).encode("utf-8-sig"),
-                           "analysis_results.csv", "text/csv")
-        d2.download_button("⬇️ JSON (rəylər)", json.dumps(results, ensure_ascii=False, indent=2),
-                           "analysis_results.json", "application/json")
-        d3.download_button("⬇️ JSON (statistika)", json.dumps(stats, ensure_ascii=False, indent=2),
-                           "statistics.json", "application/json")
+        d1.download_button(
+            "⬇️ CSV",
+            table.to_csv(index=False).encode("utf-8-sig"),
+            "analysis_results.csv",
+            "text/csv",
+        )
+        d2.download_button(
+            "⬇️ JSON (rəylər)",
+            json.dumps(results, ensure_ascii=False, indent=2),
+            "analysis_results.json",
+            "application/json",
+        )
+        d3.download_button(
+            "⬇️ JSON (statistika)",
+            json.dumps(stats, ensure_ascii=False, indent=2),
+            "statistics.json",
+            "application/json",
+        )
 
 if tab3 is not None:
     with tab3:
@@ -356,19 +424,26 @@ if tab3 is not None:
             metric_cols = st.columns(len(metrics))
             for col, (key, value) in zip(metric_cols, metrics.items()):
                 col.markdown(
-                    card(names.get(key, key), f'{value["sentiment_accuracy"]:.0%}',
-                         f'Macro F1 {value["sentiment_macro_f1"]:.2f} · {value["n"]} nümunə'),
+                    card(
+                        names.get(key, key),
+                        f'{value["sentiment_accuracy"]:.0%}',
+                        f'Macro F1 {value["sentiment_macro_f1"]:.2f} · {value["n"]} nümunə',
+                    ),
                     unsafe_allow_html=True,
                 )
+
             category_frame = pd.DataFrame({
-                names.get(key, key): {cat: item["accuracy"] for cat, item in value["by_category"].items()}
+                names.get(key, key): {
+                    cat: item["accuracy"] for cat, item in value["by_category"].items()
+                }
                 for key, value in metrics.items()
             })
             st.markdown('<div class="section-title">Kateqoriya üzrə dəqiqlik</div>', unsafe_allow_html=True)
             st.dataframe(category_frame.style.format("{:.0%}"), use_container_width=True)
 
             selected_metric = st.selectbox(
-                "Confusion matrix", list(metrics),
+                "Confusion matrix",
+                list(metrics),
                 format_func=lambda key: names.get(key, key),
             )
             st.dataframe(
@@ -379,9 +454,12 @@ if tab3 is not None:
             if prediction_path.exists():
                 prediction_frame = pd.read_csv(prediction_path)
                 wrong = prediction_frame[~prediction_frame["correct"]]
-                st.markdown(f'<div class="section-title">Səhv edilənlər ({len(wrong)})</div>',
-                            unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="section-title">Səhv edilənlər ({len(wrong)})</div>',
+                    unsafe_allow_html=True,
+                )
                 st.dataframe(
                     wrong[["category", "text", "sentiment", "pred_sentiment", "confidence"]],
-                    use_container_width=True, hide_index=True,
+                    use_container_width=True,
+                    hide_index=True,
                 )
