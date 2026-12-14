@@ -48,7 +48,7 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea { font-family: 
         box-shadow: 0 14px 34px rgba(28, 63, 216, .25); }
 .hero .eyebrow { letter-spacing: .18em; font-size: .72rem; font-weight: 600; color: #9db6ff; text-transform: uppercase; }
 .hero h1 { color: #fff; font-size: 2.3rem; font-weight: 800; margin: 6px 0 4px 0; padding: 0; line-height: 1.15; }
-.hero p { color: #c7d5ff; margin: 0 0 14px 0; font-size: 1.02rem; }
+.hero p { color: #c7d5ff; margin: 0; font-size: 1.02rem; }
 .pill { display: inline-block; padding: 5px 13px; margin-right: 8px; border-radius: 999px; font-size: .78rem; font-weight: 600;
         background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff; }
 
@@ -222,15 +222,11 @@ with st.sidebar:
     if mode == "llm":
         sarcasm = st.toggle("Sarkazm qaydaları", value=True,
                             help="Söndürsəniz prompt-dan sarkazm göstərişi çıxarılır (ablation üçün).")
-        st.caption(f"Model: `{model_name}`")
-    st.divider()
-    st.caption("Mövzular: Qiymət · Xidmət · Keyfiyyət · Çatdırılma")
-    st.caption("Dillər: Azərbaycanca (diakritiksiz də), English, Русский")
 
 try:
     analyzer = get_analyzer(mode, model_name, sarcasm)
 except MissingAPIKeyError as exc:
-    st.error(f"🔑 {exc}\n\nAçarı `.env` faylına əlavə edin, yaxud soldakı menyudan **Baseline** rejimini seçin.")
+    st.error("🔑 Gemini API açarı tapılmadı. Soldakı menyudan Baseline rejimini seçə bilərsiniz.")
     analyzer = None
 except Exception as exc:  # noqa: BLE001
     st.error(f"Model yüklənmədi: {exc}")
@@ -240,10 +236,8 @@ except Exception as exc:  # noqa: BLE001
 st.markdown(
     f"""
 <div class="hero">
-  <div class="eyebrow">AI Engineering · NV ProjectLab</div>
   <h1>Smart Feedback Analyzer</h1>
   <p>Müştəri rəylərinin tonunu və mövzusunu müəyyən edən AI aləti</p>
-  <span class="pill">{mode_label}</span><span class="pill">Azərbaycan dili</span><span class="pill">JSON · CSV export</span>
 </div>
 """,
     unsafe_allow_html=True,
@@ -252,7 +246,12 @@ st.markdown(
 if analyzer is None:
     st.stop()
 
-tab1, tab2, tab3 = st.tabs(["💬 Tək rəy", "📊 Toplu analiz", "✅ Qiymətləndirmə"])
+HAS_METRICS = Path("results/metrics.json").exists()
+if HAS_METRICS:
+    tab1, tab2, tab3 = st.tabs(["💬 Tək rəy", "📊 Toplu analiz", "✅ Qiymətləndirmə"])
+else:
+    tab1, tab2 = st.tabs(["💬 Tək rəy", "📊 Toplu analiz"])
+    tab3 = None
 
 # ---------------------------------------------------------------- TAB 1
 with tab1:
@@ -312,7 +311,6 @@ with tab2:
         demo = Path("data/sample_reviews.csv")
         if demo.exists():
             texts = pd.read_csv(demo)["text"].dropna().astype(str).tolist()
-            st.caption(f"Demo: {len(texts)} Azərbaycanca rəy (`data/sample_reviews.csv`).")
         else:
             st.warning("data/sample_reviews.csv tapılmadı.")
 
@@ -349,32 +347,33 @@ with tab2:
                            "statistics.json", "application/json")
 
 # ---------------------------------------------------------------- TAB 3
-with tab3:
-    st.markdown('<div class="section-title">Test setində dəqiqlik</div>', unsafe_allow_html=True)
-    mpath = Path("results/metrics.json")
-    if not mpath.exists():
-        st.info("Hələ nəticə yoxdur. Terminalda işə salın: `python evaluate.py`")
-    else:
-        metrics = json.loads(mpath.read_text(encoding="utf-8"))
-        names = {"baseline": "Baseline", "llm": "Gemini", "llm_no_sarcasm": "Gemini (sarkazm qaydasız)"}
-        cols = st.columns(len(metrics))
-        for col, (key, m) in zip(cols, metrics.items()):
-            col.markdown(card(names.get(key, key), f'{m["sentiment_accuracy"]:.0%}',
-                              f'Macro F1 {m["sentiment_macro_f1"]:.2f} · {m["n"]} nümunə'),
-                         unsafe_allow_html=True)
+if tab3 is not None:
+  with tab3:
+      st.markdown('<div class="section-title">Test setində dəqiqlik</div>', unsafe_allow_html=True)
+      mpath = Path("results/metrics.json")
+      if not mpath.exists():
+          st.info("Hələ nəticə yoxdur. Terminalda işə salın: `python evaluate.py`")
+      else:
+          metrics = json.loads(mpath.read_text(encoding="utf-8"))
+          names = {"baseline": "Baseline", "llm": "Gemini", "llm_no_sarcasm": "Gemini (sarkazm qaydasız)"}
+          cols = st.columns(len(metrics))
+          for col, (key, m) in zip(cols, metrics.items()):
+              col.markdown(card(names.get(key, key), f'{m["sentiment_accuracy"]:.0%}',
+                                f'Macro F1 {m["sentiment_macro_f1"]:.2f} · {m["n"]} nümunə'),
+                           unsafe_allow_html=True)
 
-        st.markdown('<div class="section-title">Kateqoriya üzrə dəqiqlik</div>', unsafe_allow_html=True)
-        cat = pd.DataFrame({names.get(k, k): {c: v["accuracy"] for c, v in m["by_category"].items()}
-                            for k, m in metrics.items()})
-        st.dataframe(cat.style.format("{:.0%}"), width="stretch")
+          st.markdown('<div class="section-title">Kateqoriya üzrə dəqiqlik</div>', unsafe_allow_html=True)
+          cat = pd.DataFrame({names.get(k, k): {c: v["accuracy"] for c, v in m["by_category"].items()}
+                              for k, m in metrics.items()})
+          st.dataframe(cat.style.format("{:.0%}"), width="stretch")
 
-        pick = st.selectbox("Confusion matrix", list(metrics), format_func=lambda k: names.get(k, k))
-        st.dataframe(pd.DataFrame(metrics[pick]["confusion"]).T.rename_axis("əsl \\ proqnoz"), width="stretch")
+          pick = st.selectbox("Confusion matrix", list(metrics), format_func=lambda k: names.get(k, k))
+          st.dataframe(pd.DataFrame(metrics[pick]["confusion"]).T.rename_axis("əsl \\ proqnoz"), width="stretch")
 
-        pred_file = Path(f"results/predictions_{pick}.csv")
-        if pred_file.exists():
-            pred = pd.read_csv(pred_file)
-            wrong = pred[~pred["correct"]]
-            st.markdown(f'<div class="section-title">Səhv edilənlər ({len(wrong)})</div>', unsafe_allow_html=True)
-            st.dataframe(wrong[["category", "text", "sentiment", "pred_sentiment", "confidence"]],
-                         width="stretch", hide_index=True)
+          pred_file = Path(f"results/predictions_{pick}.csv")
+          if pred_file.exists():
+              pred = pd.read_csv(pred_file)
+              wrong = pred[~pred["correct"]]
+              st.markdown(f'<div class="section-title">Səhv edilənlər ({len(wrong)})</div>', unsafe_allow_html=True)
+              st.dataframe(wrong[["category", "text", "sentiment", "pred_sentiment", "confidence"]],
+                           width="stretch", hide_index=True)
