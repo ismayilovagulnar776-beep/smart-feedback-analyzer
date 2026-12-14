@@ -16,7 +16,7 @@ from .schemas import LLMItem
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-flash-latest"
+DEFAULT_MODEL = "gemini-2.5-flash"
 LOW_CONFIDENCE = 0.6  # bundan aşağı olarsa "əl ilə yoxla" xəbərdarlığı
 
 
@@ -161,11 +161,35 @@ class GeminiAnalyzer:
             client = genai.Client(api_key=api_key)
         self.client = client
 
+    # ---- model adı tapılmasa: açarın əlçatan modellərindən uyğun Flash modelini seç
+    def _pick_model(self) -> Optional[str]:
+        try:
+            names = []
+            for m in self.client.models.list():
+                actions = getattr(m, "supported_actions", None) or []
+                if "generateContent" in actions:
+                    names.append(m.name.replace("models/", ""))
+        except Exception:  # noqa: BLE001
+            return None
+        always_bad = ("image", "tts", "live", "audio", "vision", "embed", "robotics",
+                      "computer", "gemma", "learnlm", "native", "latest", "exp")
+        flash = [n for n in names if "flash" in n and not any(b in n for b in always_bad)]
+        stable = [n for n in flash if "preview" not in n]
+        for pool in (
+            [n for n in stable if "lite" not in n],   # 1) stabil Flash
+            [n for n in flash if "lite" not in n],    # 2) preview Flash
+            stable or flash,                          # 3) Flash-Lite
+        ):
+            if pool:
+                return sorted(pool, reverse=True)[0]
+        return None
+
     # ---- aşağı səviyyə: API çağırışı (xəta olsa gözləyib təkrarlayır)
     def _generate(self, prompt: str) -> str:
         from google.genai import types
 
-        for attempt in range(self.max_retries + 1):
+        model_fixed = False
+        for attempt in range(self.max_retries + 2):
             try:
                 resp = self.client.models.generate_content(
                     model=self.model,
@@ -179,6 +203,13 @@ class GeminiAnalyzer:
                 return resp.text or ""
             except Exception as exc:  # noqa: BLE001
                 msg = str(exc)
+                if ("404" in msg or "NOT_FOUND" in msg) and not model_fixed:
+                    model_fixed = True
+                    picked = self._pick_model()
+                    if picked and picked != self.model:
+                        log.warning("Model %s tapılmadı, %s istifadə olunur", self.model, picked)
+                        self.model = picked
+                        continue
                 transient = any(k in msg for k in ("429", "RESOURCE_EXHAUSTED", "500", "503", "UNAVAILABLE"))
                 if transient and attempt < self.max_retries:
                     wait = self.backoff_base * (2 ** attempt)
