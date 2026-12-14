@@ -16,7 +16,7 @@ from .schemas import LLMItem
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-flash-latest"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 LOW_CONFIDENCE = 0.6  # bundan aşağı olarsa "əl ilə yoxla" xəbərdarlığı
 
 
