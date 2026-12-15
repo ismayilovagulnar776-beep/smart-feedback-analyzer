@@ -17,6 +17,8 @@ def test_summarize_counts_and_percentages():
     assert s["sentiment"]["positive"] == {"count": 2, "percent": 50.0}
     assert s["sentiment"]["negative"]["percent"] == 25.0
     assert s["topics"]["quality"] == 2
+    assert s["topic_sentiment"]["quality"]["positive"] == 2
+    assert s["topic_sentiment"]["delivery"]["negative"] == 1
     assert s["top_topic"] == {"topic": "quality", "count": 2}
     assert s["needs_review_count"] == 1
 
