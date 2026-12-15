@@ -1,4 +1,3 @@
-
 text,sentiment,topics,category,is_sarcastic
 "Məhsul çox keyfiyyətlidir, tövsiyə edirəm.",positive,quality,az,false
 "Çatdırılma çox sürətli oldu, kuryer də çox nəzakətli idi.",positive,delivery;service,az,false
@@ -20,3 +19,4 @@ text,sentiment,topics,category,is_sarcastic
 "Bəh-bəh, qiymət göyə ucalır, keyfiyyət isə yerin dibinə.",negative,price;quality,sarcasm,true
 "Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.",neutral,delivery;quality,mixed,false
 "Qiymət əlverişlidir, amma xidmət səviyyəsi aşağıdır.",neutral,price;service,mixed,false
+
