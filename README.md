@@ -131,7 +131,7 @@ smart-feedback-analyzer/
 
 Layihədə toplu rəy analizini nümayiş etdirmək üçün Kaggle platformasında yayımlanan [Flipkart Product Customer Reviews Dataset] istifadə edilmişdir.
 
-Orijinal dataset 205 mindən çox məhsul rəyindən ibarətdir və məhsul adı, qiyməti, müştəri reytinqi, rəy mətni, rəy xülasəsi və sentiment etiketi kimi məlumatları ehtiva edir. Layihə üçün həmin datasetdən 45 rəy seçilmiş, nümunələr Azərbaycan dilinə tərcümə edilərək `data/sample_reviews.csv` faylında saxlanılmışdır. Nümunələr müxtəlif sentiment kateqoriyalarını əhatə edir: 15 positive, 15 neutral və 15 negative rəy.
+Orijinal dataset 205 mindən çox məhsul rəyindən ibarətdir və məhsul adı, qiyməti, müştəri reytinqi, rəy mətni, rəy xülasəsi və sentiment etiketi kimi məlumatları ehtiva edir. Layihə üçün həmin datasetdən 45 rəy seçilmiş, nümunələr Azərbaycan dilinə tərcümə edilərək `data/sample_reviews.csv` faylında saxlanılmışdır. Nümunələr müxtəlif sentiment kateqoriyalarını əhatə edir.
 
 Orijinal datasetdəki sentiment etiketlərinin bir qismi rəy mətninin emosional məzmunu ilə uyğun gəlmədiyindən, həmin etiketlər modelin qiymətləndirilməsi üçün etibarlı etalon hesab edilmir. Layihədə Gemini modeli rəyləri mətnin özünə əsasən analiz edir.
 
