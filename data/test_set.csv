@@ -1,21 +1,22 @@
-﻿text,sentiment,topics,category
-"Məhsul çox keyfiyyətlidir, tövsiyə edirəm.",positive,quality,az
-"Çatdırılma çox sürətli oldu, kuryer də çox nəzakətli idi.",positive,delivery;service,az
-"Qiymət çox bahadır, bu keyfiyyətə dəyməz.",negative,price;quality,az
-"Sifarişim 2 həftə gec gəldi, dəstək xidməti isə zəngə cavab vermir.",negative,delivery;service,az
-"Məhsul gələndə qırıq idi, pulumu geri istəyirəm.",negative,quality,az
-"Məhsul normaldır, nə yaxşı, nə pis.",neutral,quality,az
-"Bu qiymətə belə məhsul tapmaq çətindir, çox razı qaldım.",positive,price;quality,az
-"Satıcı sualıma tez cavab verdi, çox köməkçi oldular.",positive,service,az
-"Great quality and fast shipping, totally worth the price.",positive,quality;delivery;price,en
-The package arrived damaged and customer support ignored my emails.,negative,delivery;service,en
-"It's okay, does what it says. Nothing special.",neutral,quality,en
-"Qiymət orta səviyyədədir, xüsusi bir şey yoxdur.",neutral,price,az
-"catdirilma cox gec oldu, mehsul da xarab cixdi",negative,delivery;quality,no_diacritics
-"mehsul super keyfiyyetlidir, qiymeti de ucuzdur",positive,quality;price,no_diacritics
-"Əla, sifarişim cəmi 3 həftəyə gəldi!",negative,delivery,sarcasm
-"Nə gözəl xidmət, 5 dəfə zəng etdim, heç kim açmadı.",negative,service,sarcasm
-"Oh great, another phone that dies after two days. Love it.",negative,quality,sarcasm
-"Bəh-bəh, qiymət göyə ucalır, keyfiyyət isə yerin dibinə.",negative,price;quality,sarcasm
-"Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.",neutral,delivery;quality,mixed
-"Qiymət əlverişlidir, amma xidmət səviyyəsi aşağıdır.",neutral,price;service,mixed
+
+text,sentiment,topics,category,is_sarcastic
+"Məhsul çox keyfiyyətlidir, tövsiyə edirəm.",positive,quality,az,false
+"Çatdırılma çox sürətli oldu, kuryer də çox nəzakətli idi.",positive,delivery;service,az,false
+"Qiymət çox bahadır, bu keyfiyyətə dəyməz.",negative,price;quality,az,false
+"Sifarişim 2 həftə gec gəldi, dəstək xidməti isə zəngə cavab vermir.",negative,delivery;service,az,false
+"Məhsul gələndə qırıq idi, pulumu geri istəyirəm.",negative,quality,az,false
+"Məhsul normaldır, nə yaxşı, nə pis.",neutral,quality,az,false
+"Bu qiymətə belə məhsul tapmaq çətindir, çox razı qaldım.",positive,price;quality,az,false
+"Satıcı sualıma tez cavab verdi, çox köməkçi oldular.",positive,service,az,false
+"Great quality and fast shipping, totally worth the price.",positive,quality;delivery;price,en,false
+"The package arrived damaged and customer support ignored my emails.",negative,delivery;service,en,false
+"It's okay, does what it says. Nothing special.",neutral,quality,en,false
+"Qiymət orta səviyyədədir, xüsusi bir şey yoxdur.",neutral,price,az,false
+"catdirilma cox gec oldu, mehsul da xarab cixdi",negative,delivery;quality,no_diacritics,false
+"mehsul super keyfiyyetlidir, qiymeti de ucuzdur",positive,quality;price,no_diacritics,false
+"Əla, sifarişim cəmi 3 həftəyə gəldi!",negative,delivery,sarcasm,true
+"Nə gözəl xidmət, 5 dəfə zəng etdim, heç kim açmadı.",negative,service,sarcasm,true
+"Oh great, another phone that dies after two days. Love it.",negative,quality,sarcasm,true
+"Bəh-bəh, qiymət göyə ucalır, keyfiyyət isə yerin dibinə.",negative,price;quality,sarcasm,true
+"Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.",neutral,delivery;quality,mixed,false
+"Qiymət əlverişlidir, amma xidmət səviyyəsi aşağıdır.",neutral,price;service,mixed,false
