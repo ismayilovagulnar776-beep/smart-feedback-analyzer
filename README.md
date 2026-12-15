@@ -1,4 +1,6 @@
 # 💬 Smart Feedback Analyzer
+<img width="1910" height="796" alt="image" src="https://github.com/user-attachments/assets/bd14d54a-8715-48b5-ac66-42ee18bea40d" />
+
 
 **Smart Feedback Analyzer** — müştəri rəylərinin sentimentini (emosional tonunu) və əsas mövzularını avtomatik müəyyən edən AI əsaslı analiz sistemidir.
 
@@ -146,7 +148,6 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
 - **Topic F1-score (Micro):** Mövzuların müəyyən edilməsinin ümumi performansı.
 - **Sarcasm Accuracy:** Sarkastik rəylərin düzgün müəyyən edilmə faizi.
 
-   ### Gemini nəticələri (20 test nümunəsi)
   <img width="1042" height="347" alt="image" src="https://github.com/user-attachments/assets/5cdd8acc-0630-40e8-8f6f-33c54364504c" />
 
 
@@ -170,7 +171,11 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
 
 **Nəticə:** Gemini modeli test dəstindəki 20 rəyin hamısının sentiment kateqoriyasını düzgün müəyyən etmişdir. Mövzu müəyyənləşdirilməsində Micro F1-score 0.970 olmuşdur.
 
+ ### Gemini nəticələri (20 test nümunəsi)
 Aşağıdakı cədvəl tətbiqin çıxışıdır (Gemini, sarkazm qaydaları yandırılmış).
+<img width="1441" height="470" alt="image" src="https://github.com/user-attachments/assets/2206cbeb-713c-447f-ba44-b6f11469ae4e" />
+
+
 
 | # | Rəy | Ton | Mövzu | Etibarlılıq | Qeyd |
 |---|---|---|---|---|---|
@@ -198,6 +203,8 @@ Aşağıdakı cədvəl tətbiqin çıxışıdır (Gemini, sarkazm qaydaları yan
 ### Baseline nəticələri (20 test nümunəsi)
 
 Eyni 20 rəy açar söz qaydaları ilə (`src/baseline.py`) analiz edildi.
+<img width="1435" height="482" alt="image" src="https://github.com/user-attachments/assets/cd42a432-5520-4b6c-8070-2d7f4952499c" />
+
 
 | # | Rəy | Baseline ton | Baseline mövzu | Baseline etibarlılıq | Gemini ton | Uyğunluq |
 |---|---|---|---|---|---|---|
@@ -250,6 +257,8 @@ Baseline 20 rəyin 8-də Gemini ilə fərqli ton verib (12/20 uyğunluq). Ən va
 
 
 ##  Sarkazm probleminin idarə edilməsi
+<img width="1316" height="770" alt="image" src="https://github.com/user-attachments/assets/00592b78-c7ef-4e48-92af-bfd751566b0e" />
+
 
 Sentiment Analysis zamanı qarşılaşılan əsas çətinliklərdən biri sarkazmdır.
 
