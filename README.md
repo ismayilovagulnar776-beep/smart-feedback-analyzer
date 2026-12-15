@@ -1,132 +1,370 @@
 # 💬 Smart Feedback Analyzer
 
-Müştəri rəylərinin **tonunu** (Positive / Neutral / Negative) və **mövzusunu** (qiymət, xidmət, keyfiyyət, çatdırılma) müəyyən edən, toplu analiz və ümumi statistika verən AI aləti. Azərbaycan dili (diakritiksiz yazı daxil), English və Русский dəstəklənir.
+**Smart Feedback Analyzer** — müştəri rəylərinin sentimentini (emosional tonunu) və əsas mövzularını avtomatik müəyyən edən AI əsaslı analiz sistemidir.
 
-> NV ProjectLab · AI Engineering qəbul tapşırığı (NVPL-AI-01)
+Layihənin əsas məqsədi onlayn mağazalardan əldə edilən müştəri rəylərini analiz etmək, müştəri məmnuniyyətinin ümumi vəziyyətini müəyyənləşdirmək və nəticələri statistik göstəricilər və vizuallaşdırmalar vasitəsilə təqdim etməkdir.
 
-📸 **Ekran görüntüsü:** `docs/screenshot.png` *(buraya öz ekran görüntünü əlavə et)*
-🌐 **Canlı demo:** *(Streamlit Cloud linki, varsa)*
+🌐 **Live Demo:** https://smart-feedback-analyzer-upsaokreqgosjgc7dmuhyq.streamlit.app/
 
-## Nümunə çıxış
+💻 **GitHub Repository:** https://github.com/ismayilovagulnar776-beep/smart-feedback-analyzer
 
-```json
-{
-  "text": "Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.",
-  "sentiment": "neutral",
-  "topics": ["delivery", "quality"],
-  "confidence": 0.82,
-  "is_sarcastic": false
-}
-```
+---
 
-## Funksiyalar
+## 📌 Layihənin əsas funksiyaları
 
-- ✅ Tək rəy analizi (ton + mövzu + confidence)
-- ✅ Toplu analiz: CSV yükləmə və ya siyahı yapışdırma
-- ✅ Ümumi statistika: ton faizləri, mövzu sayları, ən çox qeyd olunan mövzu, orta confidence
-- ✅ Nəticə həm interfeysdə, həm JSON, həm CSV kimi
-- ➕ Azərbaycan dili, diakritiksiz mətn, sarkazm aşkarlanması, confidence score, qrafiklər
-- ➕ Etibarlılıq: boş/uzun mətn, API xətası olanda proqram çökmür; toplu analizdə bir rəy səhv olsa qalanı davam edir
+- **Sentiment Analysis:** Rəylərin Positive, Neutral və Negative kateqoriyalarına ayrılması.
+- **Topic Detection:** Rəylərdə qiymət (Price), xidmət (Service), keyfiyyət (Quality) və çatdırılma (Delivery) mövzularının müəyyən edilməsi.
+- **Single Review Analysis:** İstifadəçinin daxil etdiyi bir rəyin analiz edilməsi.
+- **Batch Analysis:** CSV faylı yükləməklə və ya bir neçə rəyi siyahı şəklində daxil etməklə toplu analiz.
+- **Statistical Dashboard:** Analiz edilmiş rəylərin ümumi statistikası, sentiment faizləri və ən çox qeyd olunan mövzular.
+- **Confidence Score:** Modelin verdiyi nəticəyə dair etibarlılıq göstəricisinin təqdim edilməsi.
+- **Sarcasm Detection:** Sarkastik ifadələrin müəyyən edilməsi və onların real mənasına əsasən qiymətləndirilməsi.
+- **Multiple Language Support:** Azərbaycan, İngilis və Rus dillərində rəylərin analizi.
+- **Export Results:** Nəticələrin JSON və CSV formatlarında əldə edilməsi.
 
-## Arxitektura
+## ⚙️ Texnologiyalar
 
-```
-Rəy mətni → preprocess.py → analyzer.py (Gemini + Pydantic yoxlaması) → nəticə → stats.py → app.py
-              (təmizləmə,      (prompt, JSON, retry, keş)                  (ton %, mövzu sayı)
-               dil)
-```
-
-```
-├── app.py            # Streamlit interfeysi
-├── evaluate.py       # test setində dəqiqlik, baseline və ablation
-├── src/
-│   ├── preprocess.py # təmizləmə, yoxlama, dilin təyini
-│   ├── analyzer.py   # Gemini çağırışı, prompt, JSON parse
-│   ├── baseline.py   # açar söz qaydaları (müqayisə üçün)
-│   ├── schemas.py    # Pydantic sxemi (icazəli ton və mövzular)
-│   └── stats.py      # ümumi statistika
-├── data/             # test_set.csv (20 nümunə), sample_reviews.csv (demo)
-├── tests/            # pytest (LLM mock edilir)
-└── results/          # evaluate.py nəticələri
-```
-
-## Quraşdırma və işə salma
-
-```bash
-git clone https://github.com/<istifadəçi-adı>/smart-feedback-analyzer.git
-cd smart-feedback-analyzer
-
-python -m venv venv
-venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
-pip install -r requirements.txt
-
-copy .env.example .env         # macOS/Linux: cp .env.example .env
-# .env faylına GEMINI_API_KEY yazın (https://aistudio.google.com/apikey)
-
-streamlit run app.py           # http://localhost:8501
-```
-
-API açarı yoxdursa, interfeysdə sol menyudan **Baseline** rejimini seçib alətə baxmaq olar.
-
-**Testlər və dəqiqlik yoxlaması:**
-```bash
-pytest                              # vahid testlər (API lazım deyil)
-python evaluate.py                  # baseline + Gemini + sarkazm ablation
-python evaluate.py --mode baseline  # yalnız baseline (açar lazım deyil)
-```
-
-> API açarı yalnız `.env` faylındadır və `.gitignore` ilə GitHub-a yüklənmir. Streamlit Cloud-da açar **Settings → Secrets** bölməsinə `GEMINI_API_KEY = "..."` kimi yazılır.
-
-## Model seçimi və səbəbi
-
-**Seçim: LLM API (Google Gemini, `temperature=0`, JSON çıxış rejimi).**
-
-| Səbəb | İzah |
+| Texnologiya | İstifadə məqsədi |
 |---|---|
-| Azərbaycan dili | Ayrıca Azərbaycan modelini öyrətməyə ehtiyac yoxdur, LLM diakritiksiz və danışıq dilini də başa düşür |
-| Bir sorğu, üç nəticə | Ton, mövzu və confidence eyni sorğuda gəlir |
-| Sarkazm | Prompt və few-shot ilə idarə edilir (aşağıya bax). Klassik modellərdə bu mümkün deyil |
-| Sürətli qurulma | Etiketli böyük dataset və öyrətmə tələb etmir |
+| Python | Əsas proqramlaşdırma dili |
+| Streamlit | İstifadəçi interfeysi və dashboard |
+| Google Gemini API | AI əsaslı mətn analizi |
+| Pydantic | Model nəticələrinin struktur və format baxımından yoxlanılması |
+| Pandas | Məlumatların emalı və statistik analiz |
+| Pytest | Avtomatlaşdırılmış testlər |
+| Python-dotenv | API açarlarının mühit dəyişənlərində saxlanılması |
 
-**Rədd edilən alternativlər.** *scikit-learn (TF-IDF + LogReg)*: yaxşı Azərbaycanca etiketli dataset yoxdur, əlimizdəki dataset tərcümə edilmiş və etiketləri səliqəsizdir. *Hugging Face çoxdilli modellər*: Azərbaycan dilində və 4 mövzu təyinində zəifdir, mövzu üçün ayrıca model lazım olardı.
+## 🧠 Model seçimi və əsaslandırılması
 
-**Çatışmazlıqlar (dürüst):** internet və API açarı asılılığı, gecikmə və xərc, free tier limitləri (429 xətası: kod gözləyib təkrarlayır), nəticələrin tam deterministik olmaması (temperature 0 bunu azaldır, sıfırlamır).
+Layihədə **Google Gemini API** istifadə edilmişdir.
 
-**Baseline.** `src/baseline.py` sadə açar söz qaydalarıdır. Eyni test setində LLM ilə müqayisə üçün istifadə olunur.
+Modelin seçilməsinin əsas səbəbi Azərbaycan dilindəki rəyləri, danışıq ifadələrini, konteksti və sarkastik cümlələri analiz etmək qabiliyyətidir.
 
-## Nəticələrin yoxlanılması
+Gemini seçiminin əsas üstünlükləri:
 
-Test seti: `data/test_set.csv`, **20 əl ilə etiketlənmiş nümunə** (9 Azərbaycanca, 3 English, 2 diakritiksiz, 4 sarkazm, 2 qarışıq). Etiketlər modeli işlətməzdən **əvvəl** yazılıb. Test nümunələri promptdakı few-shot nümunələrlə üst-üstə düşmür, bir istisna ilə: *"Əla, sifarişim cəmi 3 həftəyə gəldi"* tapşırığın öz nümunəsidir və promptda da var, ona görə sarkazm nəticəsinə bu nümunə ilə birlikdə baxmaq lazımdır.
+1. **Dil dəstəyi:** Azərbaycan dilində, o cümlədən diakritik işarələrsiz yazılmış mətnləri analiz edə bilir.
+2. **Çoxfunksiyalı analiz:** Eyni sorğu vasitəsilə sentiment, mövzu, confidence score və sarkazm haqqında nəticə əldə edilir.
+3. **Kontekstin anlaşılması:** Sözlərin yalnız müsbət və ya mənfi olmasına deyil, cümlənin ümumi mənasına əsaslanır.
+4. **JSON Output:** Nəticələrin strukturlaşdırılmış JSON formatında qaytarılması və proqram daxilində emalı mümkündür.
+5. **Sürətli implementasiya:** Böyük həcmli etiketlənmiş dataset toplamaq və ayrıca Machine Learning modeli öyrətmək tələb olunmur.
 
-> `python evaluate.py` işlədib aşağıdakı cədvəli **öz real nəticələrinlə** doldur. Rəqəmləri uydurma.
+**Alternativlərin qiymətləndirilməsi:**
 
-| Model | Sentiment accuracy | Macro F1 | Mövzu F1 (micro) | Sarkazm üzrə accuracy |
-|---|---|---|---|---|
-| Baseline (açar sözlər) | ... | ... | ... | ... |
-| Gemini, sarkazm qaydaları **olmadan** | ... | ... | ... | ... |
-| Gemini, sarkazm qaydaları **ilə** | ... | ... | ... | ... |
+- **Scikit-learn (TF-IDF + Logistic Regression):** Azərbaycan dilində kifayət qədər keyfiyyətli və etiketlənmiş məlumatların məhdudluğu, eləcə də kontekst və sarkazmın müəyyən edilməsində çətinliklər səbəbindən əsas model kimi seçilməmişdir.
+- **Hugging Face:** Çoxdilli modellər alternativ kimi nəzərdən keçirilmiş, lakin bu layihədə sentiment və mövzuların eyni vaxtda kontekstual müəyyən edilməsi üçün Gemini daha uyğun hesab edilmişdir.
 
-**Confusion matrix və səhv təhlili:** *(evaluate.py çıxışından köçür: model hansı nümunələrdə niyə səhv etdi?)*
+Modelin cavablarının daha stabil olması üçün `temperature=0` parametrindən və JSON output rejimindən istifadə edilir.
 
-**Confidence yoxlaması:** düzgün cavablarda orta confidence = ..., səhv cavablarda = ... *(Səhvdə də yüksəkdirsə, bunu açıq yaz: confidence tam etibarlı deyil.)*
+## 🏗️ Sistem arxitekturası
 
-## Düşünmə hissəsi: sarkazmı necə idarə edirik?
+Sistem aşağıdakı ardıcıllıqla işləyir:
 
-*"Əla, sifarişim cəmi 3 həftəyə gəldi"* mətnində "əla" müsbət söz olsa da real məna mənfidir. Sözlərə baxan sistemlər (baseline daxil) burada səhv edir. Qatlı yanaşma:
+**Input → Preprocessing → AI Analysis → Validation → Output → Statistics**
 
-1. **Prompt qaydası:** model müsbət sözə yox, təsvir olunan **faktlara** (3 həftə gecikmə, heç kim cavab vermir) baxır. Few-shot nümunələr var, o cümlədən əks nümunə ("Əla, sifarişim 2 günə gəldi" səmimidir).
-2. **`is_sarcastic` sahəsi:** model niyyəti ayrıca müəyyən edir, ton real mənaya görə qoyulur.
-3. **Etibarlılıq limiti:** sarkazm halında confidence ≤ 0.85 olur, sarkastik və ya confidence < 0.6 olan rəylər interfeysdə **"əl ilə yoxla"** xəbərdarlığı ilə işarələnir.
-4. **Ablation testi:** `python evaluate.py --mode ablation` promptdan sarkazm qaydasını çıxarıb fərqi ölçür (interfeysdəki *Sarkazm qaydaları* düyməsi ilə də canlı göstərmək olar).
-5. **Qalan məhdudiyyətlər:** ironiya mədəniyyətə və kontekstə bağlıdır; tək cümləyə baxan model bütün sarkazmı tuta bilməz. Test seti yalnız 4 sarkazm nümunəsidir, nəticə statistik cəhətdən zəifdir. Real tətbiqdə insan yoxlaması və daha böyük test seti lazımdır.
+1. **Input:** İstifadəçi rəy mətnini daxil edir və ya CSV faylı yükləyir.
+2. **Preprocessing:** Mətn təmizlənir, yoxlanılır və dil xüsusiyyətləri müəyyən edilir.
+3. **AI Analysis:** Hazırlanmış mətn Google Gemini API vasitəsilə analiz olunur.
+4. **Validation:** Pydantic vasitəsilə modeldən gələn cavabın gözlənilən struktura uyğunluğu yoxlanılır.
+5. **Output:** Sentiment, mövzular, confidence score və sarkazm nəticəsi əldə edilir.
+6. **Statistics:** Analiz nəticələri ümumiləşdirilir və dashboard üzərində vizuallaşdırılır.
 
-## Məhdudiyyətlər
 
-- Test seti kiçikdir (20), nəticələr istiqamət göstərir, dəqiq ölçü deyil.
-- Neytral sinfin qaydası subyektivdir: "qarışıq rəy = neutral" qəbul edilib.
-- Dil təyini sadə qayda ilə işləyir və yalnız göstərmək üçündür.
-- Bir sorğuda bir neçə rəy göndərildiyi üçün (xərc və limit qənaəti) çox nadir hallarda model hansısa rəyi buraxa bilər: bu halda həmin rəy tək-tək yenidən yoxlanılır.
+## 🏗️ Sistem arxitekturası
 
-## Gələcək təkmilləşdirmələr
+### İş axını
 
-Daha böyük, əl ilə etiketlənmiş Azərbaycanca dataset · confidence kalibrasiyası · Hugging Face modeli ilə lokal alternativ · FastAPI endpoint · istifadəçi düzəlişlərinin saxlanması.
+```
+┌──────────┐   ┌──────────────┐   ┌─────────────────────┐   ┌────────────┐   ┌──────────┐
+│ Rəy mətni│ → │ preprocess.py│ → │ analyzer.py         │ → │ schemas.py │ → │ stats.py │ → app.py
+│ (mətn/CSV)│   │ təmizləmə,   │   │ prompt + Gemini API │   │ Pydantic   │   │ ton %,   │   (interfeys,
+└──────────┘   │ yoxlama, dil │   │ JSON, retry, keş    │   │ yoxlaması  │   │ mövzu sayı│    JSON/CSV)
+               └──────────────┘   └─────────────────────┘   └────────────┘   └──────────┘
+                                          ▲
+                                  baseline.py (açar söz rejimi, API lazım deyil)
+```
+
+### Layihə strukturu
+
+```
+smart-feedback-analyzer/
+├── .streamlit/
+│   └── config.toml        # Streamlit görünüş və server ayarları
+├── data/
+│   ├── sample_reviews.csv # demo üçün nümunə rəylər (toplu analiz)
+│   └── test_set.csv       # 20 əl ilə etiketlənmiş test nümunəsi (evaluate.py üçün)
+├── results/
+│   └── .gitkeep           # evaluate.py nəticələri buraya yazılır
+├── src/
+│   ├── __init__.py
+│   ├── preprocess.py      # mətnin təmizlənməsi, boş/uzun mətn yoxlaması, dilin təyini
+│   ├── analyzer.py        # Gemini API çağırışı, prompt, JSON parse, retry
+│   ├── baseline.py        # açar söz qaydaları (müqayisə və API-siz rejim)
+│   ├── schemas.py         # Pydantic sxemi (icazəli ton və mövzular)
+│   └── stats.py           # ton faizləri, mövzu sayları, orta confidence
+├── tests/
+│   ├── test_analyzer.py   # analyzer testləri (LLM mock edilir)
+│   ├── test_evaluate.py   # qiymətləndirmə metriklərinin testləri
+│   ├── test_preprocess.py # təmizləmə və yoxlama testləri
+│   └── test_stats.py      # statistika hesablamalarının testləri
+├── .env.example           # API açarı şablonu (real açar yoxdur)
+├── .gitignore             # .env və secrets GitHub-a yüklənmir
+├── app.py                 # Streamlit interfeysi (giriş nöqtəsi)
+├── evaluate.py            # test setində dəqiqlik, baseline müqayisəsi, ablation
+├── pytest.ini             # pytest konfiqurasiyası
+├── requirements.txt       # asılılıqlar
+└── README.md
+```
+
+### Modulların məsuliyyəti
+
+| Modul | Rolu |
+|---|---|
+| `app.py` | Giriş nöqtəsi: istifadəçi girişi, rejim seçimi (Gemini / Baseline), nəticə və qrafiklər |
+| `src/preprocess.py` | Mətni təmizləyir, boş və ya həddindən uzun girişi rədd edir |
+| `src/analyzer.py` | Yeganə yer ki, Gemini ilə əlaqə qurur. Başqa modelə keçmək üçün yalnız bu fayl dəyişir |
+| `src/schemas.py` | Model cavabının formatını yoxlayır, uyğun gəlməyən cavabı qəbul etmir |
+| `src/baseline.py` | API-siz müqayisə nöqtəsi |
+| `src/stats.py` | Toplu nəticələrdən ümumi statistika çıxarır |
+| `evaluate.py` | `data/test_set.csv` üzərində iki yanaşmanı müqayisə edir |
+
+
+## 📊 Modelin yoxlanılması və qiymətləndirilməsi
+
+Modelin nəticələrinin yoxlanılması üçün **20 əl ilə etiketlənmiş test nümunəsindən** ibarət test dataset hazırlanmışdır.
+
+Test nümunələri aşağıdakı kateqoriyaları əhatə edir:
+
+- Azərbaycan dilində rəylər – 9 nümunə
+- İngilis dilində rəylər – 3 nümunə
+- Diakritik işarələrsiz Azərbaycan dili – 2 nümunə
+- Sarkastik rəylər – 4 nümunə
+- Qarışıq məzmunlu rəylər – 2 nümunə
+
+Test məlumatlarının etiketləri modelin nəticələri əldə edilməzdən əvvəl müəyyən edilmişdir.
+
+Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən istifadə olunur:
+
+- **Sentiment Accuracy:** Sentiment kateqoriyalarının düzgün müəyyən edilmə faizi.
+- **Macro F1-score:** Hər bir sentiment sinfinin nəticələrinin bərabər əhəmiyyətlə qiymətləndirilməsi.
+- **Topic F1-score (Micro):** Mövzuların müəyyən edilməsinin ümumi performansı.
+- **Sarcasm Accuracy:** Sarkastik rəylərin düzgün müəyyən edilmə faizi.
+  ### Gemini nəticələri (20 test nümunəsi)
+
+Aşağıdakı cədvəl tətbiqin çıxışıdır (Gemini, sarkazm qaydaları yandırılmış).
+
+| # | Rəy | Ton | Mövzu | Etibarlılıq | Qeyd |
+|---|---|---|---|---|---|
+| 1 | Məhsul çox keyfiyyətlidir, tövsiyə edirəm. | POSITIVE | Keyfiyyət | 0.95 | |
+| 2 | Çatdırılma çox sürətli oldu, kuryer də çox nəzakətli idi. | POSITIVE | Çatdırılma, Xidmət | 0.98 | |
+| 3 | Qiymət çox bahadır, bu keyfiyyətə dəyməz. | NEGATIVE | Qiymət, Keyfiyyət | 0.92 | |
+| 4 | Sifarişim 2 həftə gec gəldi, dəstək xidməti isə zəngə cavab vermir. | NEGATIVE | Çatdırılma, Xidmət | 0.96 | |
+| 5 | Məhsul gələndə qırıq idi, pulumu geri istəyirəm. | NEGATIVE | Keyfiyyət, Xidmət, Çatdırılma | 0.99 | |
+| 6 | Məhsul normaldır, nə yaxşı, nə pis. | NEUTRAL | Keyfiyyət | 0.85 | |
+| 7 | Bu qiymətə belə məhsul tapmaq çətindir, çox razı qaldım. | POSITIVE | Qiymət, Keyfiyyət | 0.94 | |
+| 8 | Satıcı sualıma tez cavab verdi, çox köməkçi oldular. | POSITIVE | Xidmət | 0.97 | |
+| 9 | Great quality and fast shipping, totally worth the price. | POSITIVE | Keyfiyyət, Çatdırılma, Qiymət | 0.98 | |
+| 10 | The package arrived damaged and customer support ignored my emails. | NEGATIVE | Çatdırılma, Xidmət | 0.95 | |
+| 11 | It's okay, does what it says. Nothing special. | NEUTRAL | Keyfiyyət | 0.85 | |
+| 12 | Qiymət orta səviyyədədir, xüsusi bir şey yoxdur. | NEUTRAL | Qiymət | 0.88 | |
+| 13 | catdirilma cox gec oldu, mehsul da xarab cixdi | NEGATIVE | Çatdırılma, Keyfiyyət | 0.98 | |
+| 14 | mehsul super keyfiyyetlidir, qiymeti de ucuzdur | POSITIVE | Keyfiyyət, Qiymət | 0.96 | |
+| 15 | Əla, sifarişim cəmi 3 həftəyə gəldi! | NEGATIVE | Çatdırılma | 0.85 | Sarkazm |
+| 16 | Nə gözəl xidmət, 5 dəfə zəng etdim, heç kim açmadı. | NEGATIVE | Xidmət | 0.82 | Sarkazm |
+| 17 | Oh great, another phone that dies after two days. Love it. | NEGATIVE | Keyfiyyət | 0.80 | Sarkazm |
+| 18 | Bəh-bəh, qiymət göyə ucalır, keyfiyyət isə yerin dibinə. | NEGATIVE | Qiymət, Keyfiyyət | 0.83 | Sarkazm |
+| 19 | Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir. | NEUTRAL | Çatdırılma, Keyfiyyət | 0.85 | |
+| 20 | Qiymət əlverişlidir, amma xidmət səviyyəsi aşağıdır. | NEUTRAL | Qiymət, Xidmət | 0.85 | |
+
+### Baseline nəticələri (20 test nümunəsi)
+
+Eyni 20 rəy açar söz qaydaları ilə (`src/baseline.py`) analiz edildi.
+
+| # | Rəy | Baseline ton | Baseline mövzu | Baseline etibarlılıq | Gemini ton | Uyğunluq |
+|---|---|---|---|---|---|---|
+| 1 | Məhsul çox keyfiyyətlidir, tövsiyə edirəm. | POSITIVE | Keyfiyyət | 1.00 | POSITIVE | ✅ |
+| 2 | Çatdırılma çox sürətli oldu, kuryer də çox nəzakətli idi. | POSITIVE | Çatdırılma | 1.00 | POSITIVE | ✅ |
+| 3 | Qiymət çox bahadır, bu keyfiyyətə dəyməz. | NEUTRAL | Qiymət, Keyfiyyət | 0.34 ⚠️ | NEGATIVE | ❌ |
+| 4 | Sifarişim 2 həftə gec gəldi, dəstək xidməti isə zəngə cavab vermir. | NEGATIVE | Xidmət, Çatdırılma | 1.00 | NEGATIVE | ✅ |
+| 5 | Məhsul gələndə qırıq idi, pulumu geri istəyirəm. | NEUTRAL | Qiymət | 0.34 ⚠️ | NEGATIVE | ❌ |
+| 6 | Məhsul normaldır, nə yaxşı, nə pis. | NEUTRAL | — | 0.50 ⚠️ | NEUTRAL | ✅ |
+| 7 | Bu qiymətə belə məhsul tapmaq çətindir, çox razı qaldım. | POSITIVE | Qiymət | 1.00 | POSITIVE | ✅ |
+| 8 | Satıcı sualıma tez cavab verdi, çox köməkçi oldular. | NEUTRAL | Xidmət | 0.34 ⚠️ | POSITIVE | ❌ |
+| 9 | Great quality and fast shipping, totally worth the price. | POSITIVE | Qiymət, Keyfiyyət, Çatdırılma | 1.00 | POSITIVE | ✅ |
+| 10 | The package arrived damaged and customer support ignored my emails. | NEGATIVE | Xidmət, Çatdırılma | 1.00 | NEGATIVE | ✅ |
+| 11 | It's okay, does what it says. Nothing special. | NEUTRAL | — | 0.34 ⚠️ | NEUTRAL | ✅ |
+| 12 | Qiymət orta səviyyədədir, xüsusi bir şey yoxdur. | NEUTRAL | Qiymət | 0.34 ⚠️ | NEUTRAL | ✅ |
+| 13 | catdirilma cox gec oldu, mehsul da xarab cixdi | NEGATIVE | Keyfiyyət, Çatdırılma | 1.00 | NEGATIVE | ✅ |
+| 14 | mehsul super keyfiyyetlidir, qiymeti de ucuzdur | POSITIVE | Qiymət, Keyfiyyət | 1.00 | POSITIVE | ✅ |
+| 15 | Əla, sifarişim cəmi 3 həftəyə gəldi! | POSITIVE | Çatdırılma | 1.00 | NEGATIVE | ❌ sarkazm |
+| 16 | Nə gözəl xidmət, 5 dəfə zəng etdim, heç kim açmadı. | POSITIVE | Xidmət | 1.00 | NEGATIVE | ❌ sarkazm |
+| 17 | Oh great, another phone that dies after two days. Love it. | POSITIVE | — | 1.00 | NEGATIVE | ❌ sarkazm |
+| 18 | Bəh-bəh, qiymət göyə ucalır, keyfiyyət isə yerin dibinə. | NEUTRAL | Qiymət, Keyfiyyət | 0.34 ⚠️ | NEGATIVE | ❌ sarkazm |
+| 19 | Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir. | NEUTRAL | Keyfiyyət, Çatdırılma | 0.50 ⚠️ | NEUTRAL | ✅ |
+| 20 | Qiymət əlverişlidir, amma xidmət səviyyəsi aşağıdır. | POSITIVE | Qiymət, Xidmət | 1.00 | NEUTRAL | ❌ |
+
+⚠️ = interfeysdə "Yoxla" xəbərdarlığı verilən rəylər.
+
+### Baseline ilə Gemini nəticələrinin müqayisəsi
+
+**Ümumi paylanma (20 rəy):**
+
+| Ton | Baseline | Gemini |
+|---|---|---|
+| Positive | 45% (9) | 30% (6) |
+| Neutral | 40% (8) | 25% (5) |
+| Negative | 15% (3) | 45% (9) |
+
+Baseline 20 rəyin 8-də Gemini ilə fərqli ton verib (12/20 uyğunluq). Ən vacib fərq: **Baseline mənfi rəyləri 3 dəfə az tapır** (15% ilə 45%). Real mağaza üçün bu, şikayətlərin gizlənməsi deməkdir.
+
+**Baseline-ın səhv etdiyi hallar:**
+
+1. **Sarkazm (4 rəy: #15–#18):** Baseline "əla", "gözəl", "great", "love" kimi müsbət sözlərə baxıb sarkastik rəyləri Positive (və ya Neutral) hesab edir. Ən təhlükəlisi #15, #16, #17-də etibarlılığın **1.00** olmasıdır: sistem səhv cavabına tam əmindir.
+2. **Qarışıq rəy (#20):** müsbət söz ("əlverişlidir") üstün gəlir, "xidmət səviyyəsi aşağıdır" hissəsi nəzərə alınmır.
+3. **Siyahıda olmayan ifadələr (#3, #5, #8):** "dəyməz", "qırıq idi", "tez cavab verdi" açar sözlər siyahısında olmadığı üçün Neutral qalır.
+4. **Mövzu səhvi (#5):** "pulumu geri istəyirəm" cümləsində "pul" sözünə görə mövzu Qiymət təyin edilib, əslində söhbət məhsulun qırıq gəlməsindən gedir.
+5. **Mövzusuz rəylər (#6, #11, #17):** heç bir açar söz tapılmadıqda mövzu boş qalır.
+
+**Baseline-ın etibarlılıq göstəricisi:** 8 rəyə "Yoxla" xəbərdarlığı verilib. Baseline-ın Gemini ilə uyğun gəlməyən 8 cavabından 4-ü (#3, #5, #8, #18) bu xəbərdarlıqla tutulub, qalan 4-ü (#15, #16, #17, #20) isə 1.00 etibarlılıqla verilib. Yəni **etibarlılıq göstəricisi baseline-da etibarlı deyil**: ən ağır səhvlər (sarkazm) ən yüksək əminliklə gəlir.
+
+**Nəticə:** Açar söz qaydaları sadə və birmənalı rəylərdə (#1, #2, #4, #7, #9, #10, #13, #14) Gemini ilə eyni cavab verir. Fərq kontekst tələb edən hallarda (sarkazm, qarışıq rəy, siyahıda olmayan ifadə) yaranır. Bu da LLM seçimini əsaslandırır.
+
+
+## 🤔 Sarkazm probleminin idarə edilməsi
+
+Sentiment Analysis zamanı qarşılaşılan əsas çətinliklərdən biri sarkazmdır.
+
+Məsələn:
+
+> "Əla, sifarişim cəmi 3 həftəyə gəldi!"
+
+Bu cümlədə "Əla" sözü müsbət məna daşısa da, ümumi kontekst mənfidir. Sadə açar sözlərə əsaslanan sistem belə rəyi səhvən Positive kimi qiymətləndirə bilər.
+
+Bu problemin idarə edilməsi üçün bir neçə yanaşma tətbiq edilmişdir:
+
+**1. Context-based Prompting**
+
+Modelə yalnız ayrı-ayrı sözlərə deyil, cümlənin ümumi mənasına və təsvir edilən hadisələrə əsaslanmaq tapşırılır.
+
+**2. Sarkazmın ayrıca müəyyən edilməsi**
+
+Nəticədə `is_sarcastic` adlı əlavə sahə istifadə olunur. Bu sahə rəyin sarkastik olub-olmadığını göstərir.
+
+**3. Confidence Limit**
+
+Sarkastik rəylər üçün confidence score 0.85 ilə məhdudlaşdırılır. Sarkastik və ya confidence score 0.6-dan aşağı olan rəylər əlavə insan yoxlaması üçün işarələnir.
+
+**4. Ablation Testing**
+
+Sarkazm qaydalarının modelin nəticələrinə təsirini ölçmək üçün həmin qaydalar aktiv və deaktiv vəziyyətdə müqayisə edilir.
+
+**5. İnsan yoxlaması**
+
+Sarkazmın müəyyən edilməsi kontekstdən və mədəni xüsusiyyətlərdən asılı olduğuna görə bütün hallarda düzgün nəticəyə zəmanət vermək mümkün deyil. Buna görə şübhəli rəylərin insan tərəfindən yoxlanılması tövsiyə olunur.
+
+## 🚀 Quraşdırma və işə salma
+
+Layihəni iki yolla işlətmək olar: **Streamlit Cloud-da deploy** (canlı demo bu yolla işləyir) və **lokal kompüterdə**.
+
+### A. Streamlit Cloud-da deploy (canlı demo)
+
+Bu layihə aşağıdakı ardıcıllıqla yerləşdirilib:
+
+1. **Kod yazılır (VS Code):** layihə VS Code-da hazırlanıb.
+2. **GitHub-a yüklənir:** terminaldan `git add`, `git commit`, `git push` ilə kod public repoya göndərilir. API açarı repoya düşmür (`.env` `.gitignore`-dadır).
+3. **Streamlit Cloud-da tətbiq yaradılır:** [share.streamlit.io](https://share.streamlit.io) → **Create app** → GitHub repo seçilir → əsas fayl kimi `app.py` göstərilir → **Deploy**. Streamlit `requirements.txt`-dəki kitabxanaları özü quraşdırır.
+4. **Secrets əlavə edilir:** tətbiqdə **Manage app → Settings → Secrets** bölməsinə aşağıdakı parametrlər yazılır:
+
+```toml
+GEMINI_API_KEY = "your_api_key_here"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+BATCH_SIZE = 8
+REQUEST_DELAY = 0.5
+```
+
+| Parametr | Mənası |
+|---|---|
+| `GEMINI_API_KEY` | Google AI Studio-dan alınan API açarı ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)) |
+| `GEMINI_MODEL` | İstifadə olunan Gemini modeli. Kodu dəyişmədən model buradan dəyişdirilə bilər |
+| `BATCH_SIZE` | Toplu analizdə bir API sorğusunda göndərilən rəy sayı (xərc və limitə qənaət) |
+| `REQUEST_DELAY` | Sorğular arasında gözləmə (saniyə), free tier limitlərinə (429 xətası) düşməmək üçün |
+
+5. **Save** edildikdən sonra tətbiq avtomatik yenidən başlayır və işləyir.
+
+
+### B. Lokal kompüterdə işə salma
+
+**1. Repository-ni klonlayın:**
+
+```bash
+git clone https://github.com/ismayilovagulnar776-beep/smart-feedback-analyzer.git
+cd smart-feedback-analyzer
+```
+
+**2. Virtual environment yaradın :**
+
+Virtual environment layihə kitabxanalarını kompüterdəki digər Python layihələrindən ayırır.
+
+```bash python -m venv venv
+```
+
+```bash venv\Scripts\activate          # Windows
+source venv/bin/activate       # macOS / Linux
+```
+
+**3. Kitabxanaları quraşdırın:**
+
+```bash pip install -r requirements.txt
+```
+
+**4. API açarını əlavə edin:**
+
+```bash copy .env.example .env         # Windows
+cp .env.example .env           # macOS / Linux
+```
+
+`.env` faylına açarı yazın:
+
+```env
+GEMINI_API_KEY=your_api_key_here
+```
+
+**5. Tətbiqi işə salın:**
+
+```bash streamlit run app.py
+```
+
+Tətbiq `http://localhost:8501` ünvanında açılacaq.
+
+
+## 🧪 Testlərin işə salınması
+
+```bash pytest                                # vahid testlər (API lazım deyil, LLM mock edilir)
+python evaluate.py                    # baseline + Gemini + sarkazm ablation
+python evaluate.py --mode baseline    # yalnız baseline (açar lazım deyil)
+python evaluate.py --mode ablation    # sarkazm qaydalarının təsiri
+```
+
+Nəticələr `results/` qovluğuna yazılır.
+
+## ⚠️ Məhdudiyyətlər
+
+Layihənin mövcud versiyasında bəzi məhdudiyyətlər mövcuddur:
+
+- Test datasetinin kiçik olması nəticələrin ümumiləşdirilməsini məhdudlaşdırır.
+- Sarkazmın müəyyən edilməsi bütün hallarda dəqiq olmaya bilər.
+- Gemini API istifadəsi internet bağlantısından və API limitlərindən asılıdır.
+- Confidence Score tam kalibrasiya edilmiş ehtimal göstəricisi deyil.
+- Qarışıq məzmunlu rəylər üçün Neutral kateqoriyası qəbul edilmişdir.
+- Dilin müəyyənləşdirilməsi sadələşdirilmiş qaydalara əsaslanır.
+
+## 🔮 Gələcək təkmilləşdirmələr
+
+- Daha böyük və keyfiyyətli Azərbaycan dilli datasetin hazırlanması.
+- Confidence Score üçün calibration metodlarının tətbiqi.
+- Hugging Face modelləri əsasında lokal analiz alternativinin yaradılması.
+- FastAPI vasitəsilə REST API endpoint-lərinin əlavə edilməsi.
+- İstifadəçi düzəlişlərinin saxlanılması və gələcək analizlərdə nəzərə alınması.
+- Daha geniş test datasetləri ilə modelin qiymətləndirilməsi.
+
+---
+
