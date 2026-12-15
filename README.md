@@ -55,7 +55,7 @@ Gemini seçiminin əsas üstünlükləri:
 
 Modelin cavablarının daha stabil olması üçün `temperature=0` parametrindən və JSON output rejimindən istifadə edilir.
 
-## 🏗️ Sistem arxitekturası
+##  Sistem arxitekturası
 
 Sistem aşağıdakı ardıcıllıqla işləyir:
 
@@ -67,9 +67,6 @@ Sistem aşağıdakı ardıcıllıqla işləyir:
 4. **Validation:** Pydantic vasitəsilə modeldən gələn cavabın gözlənilən struktura uyğunluğu yoxlanılır.
 5. **Output:** Sentiment, mövzular, confidence score və sarkazm nəticəsi əldə edilir.
 6. **Statistics:** Analiz nəticələri ümumiləşdirilir və dashboard üzərində vizuallaşdırılır.
-
-
-## 🏗️ Sistem arxitekturası
 
 ### İş axını
 
@@ -261,7 +258,7 @@ Sarkazm qaydalarının modelin nəticələrinə təsirini ölçmək üçün həm
 
 Sarkazmın müəyyən edilməsi kontekstdən və mədəni xüsusiyyətlərdən asılı olduğuna görə bütün hallarda düzgün nəticəyə zəmanət vermək mümkün deyil. Buna görə şübhəli rəylərin insan tərəfindən yoxlanılması tövsiyə olunur.
 
-## 🚀 Quraşdırma və işə salma
+##  Quraşdırma və işə salma
 
 Layihəni iki yolla işlətmək olar: **Streamlit Cloud-da deploy** (canlı demo bu yolla işləyir) və **lokal kompüterdə**.
 
@@ -359,7 +356,7 @@ streamlit run app.py
 Tətbiq `http://localhost:8501` ünvanında açılacaq.
 
 
-## 🧪 Testlərin işə salınması
+##  Testlərin işə salınması
 
 Vahid testlər (API lazım deyil, LLM mock edilir):
 
@@ -376,7 +373,7 @@ python evaluate.py --mode ablation    # sarkazm qaydalarının təsiri
 ```
 
 Nəticələr `results/` qovluğuna yazılır.
-## ⚠️ Məhdudiyyətlər
+##  Məhdudiyyətlər
 
 Layihənin mövcud versiyasında bəzi məhdudiyyətlər mövcuddur:
 
@@ -387,7 +384,7 @@ Layihənin mövcud versiyasında bəzi məhdudiyyətlər mövcuddur:
 - Qarışıq məzmunlu rəylər üçün Neutral kateqoriyası qəbul edilmişdir.
 - Dilin müəyyənləşdirilməsi sadələşdirilmiş qaydalara əsaslanır.
 
-## 🔮 Gələcək təkmilləşdirmələr
+##  Gələcək təkmilləşdirmələr
 
 - Daha böyük və keyfiyyətli Azərbaycan dilli datasetin hazırlanması.
 - Confidence Score üçün calibration metodlarının tətbiqi.
