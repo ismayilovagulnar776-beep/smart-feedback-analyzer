@@ -185,18 +185,6 @@ Sarkazm qaydalarının modelin performansına təsirini ölçmək üçün eyni 2
 
 Qeyd: Qiymətləndirmə yalnız 20 nümunədən, o cümlədən 4 sarkastik rəydən ibarət olduğuna görə nəticələr ilkin eksperimental göstəricilər hesab edilməlidir. Daha böyük və müxtəlif test datasetində əlavə yoxlama tələb olunur.
 
-
-| Evaluation Metric | Result |
-|---|---:|
-| Sentiment Accuracy | 100% |
-| Sentiment Macro F1-score | 1.000 |
-| Topic Precision (Micro) | 0.941 |
-| Topic Recall (Micro) | 1.000 |
-| Topic F1-score (Micro) | 0.970 |
-| Topic Exact Match | 95% |
-| Sarcasm Accuracy | 100% (4/4) |
-| Average Confidence | 0.906 |
-
 **Sentiment Confusion Matrix**
 
 | Actual / Predicted | Positive | Neutral | Negative |
