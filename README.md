@@ -129,13 +129,13 @@ smart-feedback-analyzer/
 
 ### Demo Dataset (`sample_reviews.csv`)
 
-`data/sample_reviews.csv` faylında Kaggle platformasından əldə edilmiş [Flipkart Product Customer Reviews Dataset](https://www.kaggle.com/datasets/niraliivaghani/flipkart-product-customer-reviews-dataset) kolleksiyasından seçilmiş və Azərbaycan dilinə tərcümə edilmiş 45 məhsul rəyi yer alır.
+Layihədə toplu rəy analizini nümayiş etdirmək üçün Kaggle platformasında yayımlanan [Flipkart Product Customer Reviews Dataset] istifadə edilmişdir.
 
-**Vacib qeyd:** Orijinal datasetdə sentiment etiketləri əsasən məhsullara verilən ulduz reytinqlərinə əsaslanır. Buna görə bəzi hallarda etiketlər rəy mətninin faktiki emosional məzmunu ilə uyğun gəlmir. Məsələn, mənfi məzmunlu bir rəy yüksək ulduz reytinqinə görə `positive` kimi etiketlənmiş ola bilər.
+Orijinal dataset 205 mindən çox məhsul rəyindən ibarətdir və məhsul adı, qiyməti, müştəri reytinqi, rəy mətni, rəy xülasəsi və sentiment etiketi kimi məlumatları ehtiva edir. Layihə üçün həmin datasetdən 45 rəy seçilmiş, nümunələr Azərbaycan dilinə tərcümə edilərək `data/sample_reviews.csv` faylında saxlanılmışdır. Nümunələr müxtəlif sentiment kateqoriyalarını əhatə edir: 15 positive, 15 neutral və 15 negative rəy.
 
-Bu layihədə modelin analiz prosesi zamanı orijinal sentiment etiketlərindən və ulduz reytinqlərindən istifadə edilmir. Gemini modeli yalnız rəy mətnini analiz edərək sentiment və mövzu kateqoriyalarını müəyyən edir.
+Orijinal datasetdəki sentiment etiketlərinin bir qismi rəy mətninin emosional məzmunu ilə uyğun gəlmədiyindən, həmin etiketlər modelin qiymətləndirilməsi üçün etibarlı etalon hesab edilmir. Layihədə Gemini modeli rəyləri mətnin özünə əsasən analiz edir.
 
-Bu səbəbdən `sample_reviews.csv` yalnız toplu analiz (batch analysis) funksiyasını nümayiş etdirmək üçün istifadə olunur. Orijinal etiketlər modelin dəqiqliyini ölçmək üçün etalon kimi qəbul edilmir. Modelin qiymətləndirilməsi üçün ayrıca hazırlanmış və yoxlanılmış 20 nümunədən ibarət `data/test_set.csv` istifadə olunur.
+sample_reviews.csv toplu analiz funksiyasını nümayiş etdirmək, data/test_set.csv isə modelin nəticələrini qiymətləndirmək üçün istifadə olunur.
 
 **Dataset source:** [Kaggle – Flipkart Product Customer Reviews Dataset](https://www.kaggle.com/datasets/niraliivaghani/flipkart-product-customer-reviews-dataset)
 
