@@ -127,6 +127,19 @@ smart-feedback-analyzer/
 | `evaluate.py` | `data/test_set.csv` üzərində iki yanaşmanı müqayisə edir |
 
 
+### Demo Dataset (`sample_reviews.csv`)
+
+`data/sample_reviews.csv` faylında Kaggle platformasından əldə edilmiş [Flipkart Product Customer Reviews Dataset](https://www.kaggle.com/datasets/niraliivaghani/flipkart-product-customer-reviews-dataset) kolleksiyasından seçilmiş və Azərbaycan dilinə tərcümə edilmiş 45 məhsul rəyi yer alır.
+
+**Vacib qeyd:** Orijinal datasetdə sentiment etiketləri əsasən məhsullara verilən ulduz reytinqlərinə əsaslanır. Buna görə bəzi hallarda etiketlər rəy mətninin faktiki emosional məzmunu ilə uyğun gəlmir. Məsələn, mənfi məzmunlu bir rəy yüksək ulduz reytinqinə görə `positive` kimi etiketlənmiş ola bilər.
+
+Bu layihədə modelin analiz prosesi zamanı orijinal sentiment etiketlərindən və ulduz reytinqlərindən istifadə edilmir. Gemini modeli yalnız rəy mətnini analiz edərək sentiment və mövzu kateqoriyalarını müəyyən edir.
+
+Bu səbəbdən `sample_reviews.csv` yalnız toplu analiz (batch analysis) funksiyasını nümayiş etdirmək üçün istifadə olunur. Orijinal etiketlər modelin dəqiqliyini ölçmək üçün etalon kimi qəbul edilmir. Modelin qiymətləndirilməsi üçün ayrıca hazırlanmış və yoxlanılmış 20 nümunədən ibarət `data/test_set.csv` istifadə olunur.
+
+**Dataset source:** [Kaggle – Flipkart Product Customer Reviews Dataset](https://www.kaggle.com/datasets/niraliivaghani/flipkart-product-customer-reviews-dataset)
+
+
 ## 📊 Modelin yoxlanılması və qiymətləndirilməsi
 
 Modelin nəticələrinin yoxlanılması üçün **20 əl ilə etiketlənmiş test nümunəsindən** ibarət test dataset hazırlanmışdır.
@@ -181,9 +194,7 @@ Sarkazm qaydalarının modelin performansına təsirini ölçmək üçün eyni 2
 
 4. Topic F1 göstəricisi qaydalar aktiv olduqda 0.970, deaktiv olduqda isə 0.954 olmuşdur.
 
-**Nəticə:** Aparılmış müqayisə sarkazm qaydalarının bu test datasetində sentiment və topic classification nəticələrinə müsbət təsir etdiyini göstərir. Xüsusilə sarkastik rəylərin düzgün müəyyənləşdirilməsində 25 faiz bəndi yaxşılaşma müşahidə edilmişdir.
-
-Qeyd: Qiymətləndirmə yalnız 20 nümunədən, o cümlədən 4 sarkastik rəydən ibarət olduğuna görə nəticələr ilkin eksperimental göstəricilər hesab edilməlidir. Daha böyük və müxtəlif test datasetində əlavə yoxlama tələb olunur.
+**Sarkazm nəticəsi:** Model 20 nümunədən ibarət test dəstindəki 4 sarkastik rəyin hamısını düzgün müəyyən etmişdir (4/4, 100%). Qiymətləndirmə yalnız 20 nümunədən, o cümlədən 4 sarkastik rəydən ibarət olduğuna görə nəticələr ilkin eksperimental göstəricilər hesab edilməlidir. Daha böyük və müxtəlif test datasetində əlavə yoxlama tələb olunur.
 
 **Sentiment Confusion Matrix**
 
@@ -193,7 +204,7 @@ Qeyd: Qiymətləndirmə yalnız 20 nümunədən, o cümlədən 4 sarkastik rəyd
 | Neutral | 0 | 5 | 0 |
 | Negative | 0 | 0 | 9 |
 
-**Nəticə:** Gemini modeli sarkazm qaydaları aktiv olduqda test dəstindəki 20 rəyin hamısının sentiment kateqoriyasını düzgün müəyyən etmişdir. Mövzu müəyyənləşdirilməsində Micro F1-score 0.970 olmuşdur. Sarkazm üzrə də 4 nümunənin hamısı düzgün təsnif edilmişdir.
+**Nəticə:** Gemini modeli sarkazm qaydaları aktiv olduqda 20 nümunədən ibarət test dəstində bütün rəylərin sentiment kateqoriyasını düzgün müəyyən etmişdir (Accuracy: 100%, Macro F1: 1.000). Mövzu müəyyənləşdirilməsində Micro F1-score 0.970 olmuşdur. Qeyd etmək vacibdir ki, bu nəticələr kiçik və məhdud test dəstində əldə edilmişdir. Real istifadə şəraitində daha müxtəlif və mürəkkəb rəylər səbəbindən modelin göstəriciləri daha aşağı ola bilər. Buna görə nəticələr ümumi performans zəmanəti deyil, ilkin eksperimental göstəricilər kimi qiymətləndirilməlidir.
 
  ### Gemini nəticələri (20 test nümunəsi)
 Aşağıdakı cədvəl tətbiqin çıxışıdır (Gemini, sarkazm qaydaları yandırılmış).
@@ -313,6 +324,8 @@ Sarkazm qaydalarının modelin nəticələrinə təsirini ölçmək üçün həm
 **5. İnsan yoxlaması**
 
 Sarkazmın müəyyən edilməsi kontekstdən və mədəni xüsusiyyətlərdən asılı olduğuna görə bütün hallarda düzgün nəticəyə zəmanət vermək mümkün deyil. Buna görə şübhəli rəylərin insan tərəfindən yoxlanılması tövsiyə olunur.
+
+**Sarkazm nəticəsi:** Model 20 nümunədən ibarət test dəstindəki 4 sarkastik rəyin hamısını düzgün müəyyən etmişdir (4/4, 100%). Bu göstərici kiçik test dəstinə aiddir və daha böyük, müxtəlif rəylər üzərində əlavə yoxlama tələb edir.
 
 ##  Quraşdırma və işə salma
 
