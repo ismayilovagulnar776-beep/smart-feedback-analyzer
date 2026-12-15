@@ -1,12 +1,13 @@
 
-"""Test setində Baseline, Gemini və sarkazm ablation nəticələrini ölçür.
+"""Evaluate Baseline, Gemini and sarcasm ablation models.
 
-İstifadə:
+Usage:
     python evaluate.py
     python evaluate.py --mode llm
     python evaluate.py --mode ablation
     python evaluate.py --mode baseline
 """
+
 import argparse
 import json
 import sys
@@ -16,6 +17,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from src.schemas import SENTIMENTS, TOPICS
+
 
 RESULTS_DIR = Path("results")
 
@@ -28,14 +30,14 @@ def load_test_set(path: str) -> pd.DataFrame:
 
     if missing:
         raise ValueError(
-            f"Test faylında çatışmayan sütunlar: {', '.join(sorted(missing))}"
+            f"Missing columns in test dataset: {', '.join(sorted(missing))}"
         )
 
     df["topics"] = df["topics"].fillna("").apply(
         lambda value: [
-            x.strip()
-            for x in str(value).split(";")
-            if x.strip()
+            item.strip()
+            for item in str(value).split(";")
+            if item.strip()
         ]
     )
 
@@ -47,14 +49,34 @@ def run_model(analyzer, df: pd.DataFrame) -> pd.DataFrame:
         df["text"].astype(str).tolist()
     )
 
-    out = df.copy()
-    out["pred_sentiment"] = [r["sentiment"] for r in results]
-    out["pred_topics"] = [r["topics"] for r in results]
-    out["confidence"] = [r["confidence"] for r in results]
-    out["is_sarcastic"] = [r["is_sarcastic"] for r in results]
-    out["status"] = [r["status"] for r in results]
+    if len(results) != len(df):
+        raise ValueError(
+            "Number of model predictions does not match test samples."
+        )
 
-    return out
+    output = df.copy()
+
+    output["pred_sentiment"] = [
+        result["sentiment"] for result in results
+    ]
+
+    output["pred_topics"] = [
+        result["topics"] for result in results
+    ]
+
+    output["confidence"] = [
+        result["confidence"] for result in results
+    ]
+
+    output["is_sarcastic"] = [
+        result["is_sarcastic"] for result in results
+    ]
+
+    output["status"] = [
+        result["status"] for result in results
+    ]
+
+    return output
 
 
 def _prf(tp: int, fp: int, fn: int) -> dict:
@@ -74,8 +96,24 @@ def _prf(tp: int, fp: int, fn: int) -> dict:
     }
 
 
+def _to_bool(value) -> bool:
+    """Convert common boolean representations safely."""
+    if isinstance(value, bool):
+        return value
+
+    if pd.isna(value):
+        return False
+
+    return str(value).strip().lower() in {
+        "true", "1", "yes", "y"
+    }
+
+
 def compute_metrics(df: pd.DataFrame) -> dict:
     n = len(df)
+
+    if n == 0:
+        raise ValueError("Test dataset is empty.")
 
     correct = df["sentiment"] == df["pred_sentiment"]
 
@@ -93,7 +131,7 @@ def compute_metrics(df: pd.DataFrame) -> dict:
         for true in SENTIMENTS
     }
 
-    # Precision, Recall və F1 hər sentiment sinfi üçün
+    # Sentiment Precision, Recall and F1
     per_class = {}
 
     for sentiment in SENTIMENTS:
@@ -120,7 +158,14 @@ def compute_metrics(df: pd.DataFrame) -> dict:
 
         per_class[sentiment] = _prf(tp, fp, fn)
 
-    # Sentiment accuracy kateqoriyalar üzrə
+    # Macro F1
+    macro_f1 = round(
+        sum(score["f1"] for score in per_class.values())
+        / len(SENTIMENTS),
+        3,
+    )
+
+    # Accuracy by category
     by_category = {
         str(category): {
             "n": int(len(group)),
@@ -137,7 +182,7 @@ def compute_metrics(df: pd.DataFrame) -> dict:
         for category, group in df.groupby("category")
     }
 
-    # Topic Precision, Recall və F1
+    # Topic metrics
     tp_total = 0
     fp_total = 0
     fn_total = 0
@@ -145,25 +190,24 @@ def compute_metrics(df: pd.DataFrame) -> dict:
     topic_scores = {}
 
     for topic in TOPICS:
-        tp = 0
-        fp = 0
-        fn = 0
+        tp = fp = fn = 0
 
         for true_topics, predicted_topics in zip(
             df["topics"], df["pred_topics"]
         ):
-            predicted_topics = predicted_topics or []
+            true_set = set(true_topics or [])
+            predicted_set = set(predicted_topics or [])
 
             tp += int(
-                topic in true_topics and topic in predicted_topics
+                topic in true_set and topic in predicted_set
             )
 
             fp += int(
-                topic not in true_topics and topic in predicted_topics
+                topic not in true_set and topic in predicted_set
             )
 
             fn += int(
-                topic in true_topics and topic not in predicted_topics
+                topic in true_set and topic not in predicted_set
             )
 
         topic_scores[topic] = _prf(tp, fp, fn)
@@ -172,7 +216,6 @@ def compute_metrics(df: pd.DataFrame) -> dict:
         fp_total += fp
         fn_total += fn
 
-    # Topic Micro F1
     topics_micro = _prf(
         tp_total,
         fp_total,
@@ -181,19 +224,18 @@ def compute_metrics(df: pd.DataFrame) -> dict:
 
     # Topic Exact Match
     exact = sum(
-        set(true) == set(predicted or [])
+        set(true or []) == set(predicted or [])
         for true, predicted in zip(
             df["topics"], df["pred_topics"]
         )
     )
 
-    topics_exact_match = (
-        round(exact / n, 3) if n else 0.0
-    )
+    topics_exact_match = round(exact / n, 3)
 
-    # Confidence
+    # Confidence metrics
     confidence = pd.to_numeric(
-        df["confidence"], errors="coerce"
+        df["confidence"],
+        errors="coerce",
     )
 
     avg_conf_correct = (
@@ -210,44 +252,37 @@ def compute_metrics(df: pd.DataFrame) -> dict:
 
     # Sarcasm Accuracy
     sarcasm_accuracy = None
+    sarcasm_samples = 0
 
     if "is_sarcastic" in df.columns:
         true_sarcasm = (
             df["category"].astype(str).str.lower() == "sarcasm"
         )
 
-        pred_sarcasm = (
-            df["is_sarcastic"]
-            .fillna(False)
-            .astype(bool)
+        predicted_sarcasm = df["is_sarcastic"].apply(_to_bool)
+
+        sarcasm_accuracy = round(
+            float(
+                (true_sarcasm == predicted_sarcasm).mean()
+            ),
+            3,
         )
 
-        sarcasm_accuracy = (
-            round(
-                float((true_sarcasm == pred_sarcasm).mean()),
-                3,
-            )
-            if n
-            else 0.0
-        )
+        sarcasm_samples = n
 
     return {
         "n": n,
-        "errors": int(
-            (df["status"] != "ok").sum()
-        ) if "status" in df.columns else 0,
-
-        "sentiment_accuracy": (
-            round(float(correct.mean()), 3)
-            if n
-            else 0.0
+        "errors": (
+            int((df["status"] != "ok").sum())
+            if "status" in df.columns
+            else 0
         ),
 
-        "sentiment_macro_f1": round(
-            sum(x["f1"] for x in per_class.values())
-            / len(SENTIMENTS),
-            3,
-        ) if SENTIMENTS else 0.0,
+        "sentiment_accuracy": round(
+            float(correct.mean()), 3
+        ),
+
+        "sentiment_macro_f1": macro_f1,
 
         "per_class": per_class,
         "confusion": confusion,
@@ -258,6 +293,7 @@ def compute_metrics(df: pd.DataFrame) -> dict:
         "topics_exact_match": topics_exact_match,
 
         "sarcasm_accuracy": sarcasm_accuracy,
+        "sarcasm_samples": sarcasm_samples,
 
         "avg_conf_correct": avg_conf_correct,
         "avg_conf_wrong": avg_conf_wrong,
@@ -268,9 +304,9 @@ def print_report(name: str, metrics: dict) -> None:
     print(f"\n=== {name} ===")
 
     print(
-        f"Sentiment accuracy : "
+        f"Sentiment Accuracy : "
         f"{metrics['sentiment_accuracy']:.1%} "
-        f"({metrics['n']} nümunə; xəta: {metrics['errors']})"
+        f"({metrics['n']} samples; errors: {metrics['errors']})"
     )
 
     print(
@@ -296,32 +332,78 @@ def print_report(name: str, metrics: dict) -> None:
 
     if sarcasm is not None:
         print(
-            f"Sarcasm Accuracy   : {sarcasm:.1%}"
+            f"Sarcasm Accuracy   : "
+            f"{sarcasm:.1%} "
+            f"({metrics['sarcasm_samples']} samples)"
         )
 
     print(
-        f"Orta confidence    : "
-        f"düzgün={metrics['avg_conf_correct']}; "
-        f"səhv={metrics['avg_conf_wrong']}"
+        f"Average Confidence : "
+        f"correct={metrics['avg_conf_correct']}; "
+        f"wrong={metrics['avg_conf_wrong']}"
     )
 
-    print(
-        "Kateqoriya üzrə    :",
-        {
-            key: (
-                f"{value['accuracy']:.0%} "
-                f"(n={value['n']})"
-            )
-            for key, value in metrics["by_category"].items()
-        },
-    )
+    print("Accuracy by category:")
 
-    print(
-        "Confusion matrix (sətir=əsl, sütun=proqnoz):"
-    )
+    for category, values in metrics["by_category"].items():
+        print(
+            f"  {category}: "
+            f"{values['accuracy']:.1%} "
+            f"(n={values['n']})"
+        )
+
+    print("\nConfusion Matrix (rows=actual, columns=predicted):")
 
     print(
         pd.DataFrame(metrics["confusion"]).T.to_string()
+    )
+
+
+def save_ground_truth(df: pd.DataFrame) -> None:
+    """Save original human-labeled test data separately."""
+    ground_truth = df.copy()
+
+    ground_truth["topics"] = ground_truth["topics"].apply(
+        lambda values: ";".join(values)
+    )
+
+    ground_truth = ground_truth.rename(
+        columns={
+            "sentiment": "ground_truth_sentiment",
+            "topics": "ground_truth_topics",
+            "category": "sample_category",
+        }
+    )
+
+    ground_truth.to_csv(
+        RESULTS_DIR / "ground_truth.csv",
+        index=False,
+        encoding="utf-8-sig",
+    )
+
+
+def save_predictions(
+    predictions: pd.DataFrame,
+    key: str,
+) -> None:
+    output = predictions.copy()
+
+    output["topics"] = output["topics"].apply(
+        lambda values: ";".join(values)
+    )
+
+    output["pred_topics"] = output["pred_topics"].apply(
+        lambda values: ";".join(values or [])
+    )
+
+    output["correct"] = (
+        output["sentiment"] == output["pred_sentiment"]
+    )
+
+    output.to_csv(
+        RESULTS_DIR / f"predictions_{key}.csv",
+        index=False,
+        encoding="utf-8-sig",
     )
 
 
@@ -350,6 +432,9 @@ def main() -> None:
 
     test_df = load_test_set(args.data)
 
+    # Save Ground Truth before running models
+    save_ground_truth(test_df)
+
     from src.analyzer import GeminiAnalyzer
     from src.baseline import BaselineAnalyzer
 
@@ -359,7 +444,7 @@ def main() -> None:
         runs.append(
             (
                 "baseline",
-                "Baseline (açar sözlər)",
+                "Baseline (keyword-based)",
                 BaselineAnalyzer,
             )
         )
@@ -368,7 +453,7 @@ def main() -> None:
         runs.append(
             (
                 "llm",
-                "Gemini (sarkazm qaydaları ilə)",
+                "Gemini (with sarcasm rules)",
                 lambda: GeminiAnalyzer(sarcasm_rules=True),
             )
         )
@@ -377,7 +462,7 @@ def main() -> None:
         runs.append(
             (
                 "llm_no_sarcasm",
-                "Gemini (sarkazm qaydaları olmadan)",
+                "Gemini (without sarcasm rules)",
                 lambda: GeminiAnalyzer(sarcasm_rules=False),
             )
         )
@@ -398,43 +483,25 @@ def main() -> None:
 
         all_metrics[key] = metrics
 
-        # Nəticələri CSV formatında saxla
-        output = predictions.copy()
+        save_predictions(predictions, key)
 
-        output["topics"] = output["topics"].apply(
-            lambda values: ";".join(values)
-        )
-
-        output["pred_topics"] = output["pred_topics"].apply(
-            lambda values: ";".join(values or [])
-        )
-
-        output["correct"] = (
-            output["sentiment"] == output["pred_sentiment"]
-        )
-
-        output.to_csv(
-            RESULTS_DIR / f"predictions_{key}.csv",
-            index=False,
-            encoding="utf-8-sig",
-        )
-
-        # Səhv proqnozları göstər
-        wrong = output[~output["correct"]]
+        wrong = predictions[
+            predictions["sentiment"]
+            != predictions["pred_sentiment"]
+        ]
 
         if not wrong.empty:
-            print("\nSəhv edilən nümunələr:")
+            print("\nIncorrect sentiment predictions:")
 
             for _, row in wrong.iterrows():
                 print(
                     f"  [{row['category']}] "
-                    f"əsl={row['sentiment']} "
-                    f"proqnoz={row['pred_sentiment']} "
-                    f"conf={row['confidence']} | "
+                    f"actual={row['sentiment']} "
+                    f"predicted={row['pred_sentiment']} "
+                    f"confidence={row['confidence']} | "
                     f"{row['text']}"
                 )
 
-    # Bütün metrikləri JSON faylına yaz
     metrics_path = RESULTS_DIR / "metrics.json"
 
     metrics_path.write_text(
@@ -446,8 +513,10 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    print(f"\nResults saved to {metrics_path}")
     print(
-        f"\nNəticələr {metrics_path} faylına yazıldı."
+        f"Ground Truth saved to "
+        f"{RESULTS_DIR / 'ground_truth.csv'}"
     )
 
 
