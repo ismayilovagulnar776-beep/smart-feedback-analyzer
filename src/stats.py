@@ -21,12 +21,19 @@ def summarize(results: list[dict]) -> dict:
         name, count = topic_counts.most_common(1)[0]
         top_topic = {"topic": name, "count": count}
 
+    topic_sentiment = {t: {s: 0 for s in SENTIMENTS} for t in TOPICS}
+    for r in ok:
+        for t in r["topics"]:
+            if t in topic_sentiment:
+                topic_sentiment[t][r["sentiment"]] += 1
+
     return {
         "total": len(results),
         "analyzed": n,
         "errors": len(results) - n,
         "sentiment": sentiment,
         "topics": topics,
+        "topic_sentiment": topic_sentiment,
         "top_topic": top_topic,
         "avg_confidence": round(sum(r["confidence"] for r in ok) / n, 3) if n else 0.0,
         "sarcastic_count": sum(1 for r in ok if r.get("is_sarcastic")),
