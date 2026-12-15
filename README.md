@@ -151,6 +151,40 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
   <img width="1042" height="347" alt="image" src="https://github.com/user-attachments/assets/5cdd8acc-0630-40e8-8f6f-33c54364504c" />
 
 
+  ### Sarkazm qaydalarının təsirinin yoxlanılması (Ablation Testing)
+
+Sarkazm qaydalarının modelin performansına təsirini ölçmək üçün eyni 20 test nümunəsi iki fərqli rejimdə qiymətləndirilmişdir:
+
+- **Rules Enabled:** Gemini modelinə sarkazmı müəyyənləşdirmək üçün əlavə qaydalar təqdim edilmişdir.
+- **Rules Disabled:** Eyni model əlavə sarkazm qaydaları olmadan işlədilmişdir.
+
+#### Müqayisəli nəticələr
+
+| Evaluation Metric | Rules Enabled | Rules Disabled |
+|---|---:|---:|
+| Sentiment Accuracy | 100.0% | 95.0% |
+| Sentiment Macro F1 | 1.000 | 0.955 |
+| Topic Precision (Micro) | 0.941 | 0.939 |
+| Topic Recall (Micro) | 1.000 | 0.969 |
+| Topic F1 (Micro) | 0.970 | 0.954 |
+| Topic Exact Match | 95.0% | 90.0% |
+| Sarcasm Accuracy | 100.0% (4/4) | 75.0% (3/4) |
+
+#### Əsas müşahidələr
+
+1. Sarkazm qaydaları aktiv olduqda sentiment accuracy 100% olmuşdur. Qaydalar deaktiv olduqda isə bu göstərici 95%-ə düşmüşdür.
+2. Sarkazmın müəyyən edilməsində qaydalar aktiv olduqda 4 nümunənin hamısı düzgün təsnif edilmişdir. Qaydalar deaktiv olduqda isə 4 nümunədən 3-ü düzgün müəyyən edilmişdir.
+3. Qaydalar deaktiv olduqda aşağıdakı sarkastik rəy səhvən Positive kimi təsnif edilmişdir:
+
+   *"Əla, sifarişim cəmi 3 həftəyə gəldi!"*
+
+4. Topic F1 göstəricisi qaydalar aktiv olduqda 0.970, deaktiv olduqda isə 0.954 olmuşdur.
+
+**Nəticə:** Aparılmış müqayisə sarkazm qaydalarının bu test datasetində sentiment və topic classification nəticələrinə müsbət təsir etdiyini göstərir. Xüsusilə sarkastik rəylərin düzgün müəyyənləşdirilməsində 25 faiz bəndi yaxşılaşma müşahidə edilmişdir.
+
+Qeyd: Qiymətləndirmə yalnız 20 nümunədən, o cümlədən 4 sarkastik rəydən ibarət olduğuna görə nəticələr ilkin eksperimental göstəricilər hesab edilməlidir. Daha böyük və müxtəlif test datasetində əlavə yoxlama tələb olunur.
+
+
 | Evaluation Metric | Result |
 |---|---:|
 | Sentiment Accuracy | 100% |
@@ -159,7 +193,8 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
 | Topic Recall (Micro) | 1.000 |
 | Topic F1-score (Micro) | 0.970 |
 | Topic Exact Match | 95% |
-| Average Confidence | 0.911 |
+| Sarcasm Accuracy | 100% (4/4) |
+| Average Confidence | 0.906 |
 
 **Sentiment Confusion Matrix**
 
@@ -169,7 +204,7 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
 | Neutral | 0 | 5 | 0 |
 | Negative | 0 | 0 | 9 |
 
-**Nəticə:** Gemini modeli test dəstindəki 20 rəyin hamısının sentiment kateqoriyasını düzgün müəyyən etmişdir. Mövzu müəyyənləşdirilməsində Micro F1-score 0.970 olmuşdur.
+**Nəticə:** Gemini modeli sarkazm qaydaları aktiv olduqda test dəstindəki 20 rəyin hamısının sentiment kateqoriyasını düzgün müəyyən etmişdir. Mövzu müəyyənləşdirilməsində Micro F1-score 0.970 olmuşdur. Sarkazm üzrə də 4 nümunənin hamısı düzgün təsnif edilmişdir.
 
  ### Gemini nəticələri (20 test nümunəsi)
 Aşağıdakı cədvəl tətbiqin çıxışıdır (Gemini, sarkazm qaydaları yandırılmış).
