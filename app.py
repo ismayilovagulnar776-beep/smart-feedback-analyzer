@@ -219,9 +219,6 @@ with st.sidebar:
     mode = "llm" if mode_label.startswith("Gemini") else "baseline"
     model_name = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
     sarcasm = True
-    if mode == "llm":
-        sarcasm = st.toggle("Sarkazm qaydaları", value=True,
-                            help="Söndürsəniz prompt-dan sarkazm göstərişi çıxarılır (ablation üçün).")
 
 try:
     analyzer = get_analyzer(mode, model_name, sarcasm)
