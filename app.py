@@ -1,4 +1,5 @@
 """Smart Feedback Analyzer: Streamlit interfeysi."""
+import html
 import json
 import os
 from pathlib import Path
@@ -22,19 +23,19 @@ except Exception:  # secrets faylı yoxdur: normaldır
 
 from src.analyzer import DEFAULT_MODEL, GeminiAnalyzer, MissingAPIKeyError  # noqa: E402
 from src.baseline import BaselineAnalyzer  # noqa: E402
-from src.schemas import SENTIMENT_LABELS_AZ, TOPIC_LABELS_AZ  # noqa: E402
+from src.schemas import SENTIMENT_LABELS_AZ, SENTIMENTS, TOPIC_LABELS_AZ, TOPICS  # noqa: E402
 from src.stats import summarize  # noqa: E402
 
 MAX_BULK = 300
-COLORS = {"positive": "#16a34a", "neutral": "#ca8a04", "negative": "#dc2626"}
-EMOJI = {"positive": "😊", "neutral": "😐", "negative": "😞"}
-TOPIC_ICONS = {"price": "💰", "service": "🤝", "quality": "⭐", "delivery": "🚚"}
+TONE_COLORS = {"positive": "#16a34a", "neutral": "#f59e0b", "negative": "#dc2626"}
+TOPIC_COLORS = {"price": "#f59e0b", "service": "#8b5cf6", "quality": "#0ea5e9", "delivery": "#ec4899"}
 EXAMPLES = [
-    ("🔀 Qarışıq rəy", "Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir."),
-    ("🎭 Sarkazm", "Əla, sifarişim cəmi 3 həftəyə gəldi!"),
-    ("🔤 Diakritiksiz", "catdirilma cox gec oldu, mehsul da xarab cixdi"),
-    ("🇬🇧 English", "Great quality and fast shipping, totally worth the price."),
+    ("Qarışıq rəy", "Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir."),
+    ("Sarkazm", "Əla, sifarişim cəmi 3 həftəyə gəldi!"),
+    ("Diakritiksiz", "catdirilma cox gec oldu, mehsul da xarab cixdi"),
+    ("English", "Great quality and fast shipping, totally worth the price."),
 ]
+FILTERS = ["Hamısı", "Müsbət", "Neytral", "Mənfi", "Yoxlama tələb edən"]
 
 # ------------------------------------------------------------------ DİZAYN
 st.markdown(
@@ -46,85 +47,101 @@ html, body, [class*="css"], .stMarkdown, button, input, textarea { font-family: 
 header[data-testid="stHeader"] { background: transparent; }
 [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"],
 [data-testid="stSidebarCollapseButton"] { visibility: visible !important; }
-.stApp { background: radial-gradient(900px 420px at 88% -8%, #dbe6ff 0%, rgba(219,230,255,0) 70%), #f4f6fc; }
-.block-container { padding-top: 1.4rem; max-width: 1120px; }
+.stApp { background: linear-gradient(160deg, #d9e2fa 0%, #e4e9fc 45%, #ebe4fa 100%); background-attachment: fixed; }
+.block-container { padding-top: 1.4rem; max-width: 1140px; }
+[data-testid="stSidebar"] { background: #e9eefc; border-right: 1px solid #cfd9f3; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ---------- hero */
-.hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 22px;
+.hero { position: relative; overflow: hidden; border-radius: 24px; padding: 34px 40px; margin-bottom: 22px; color: #fff;
         background: linear-gradient(135deg, #0a1766 0%, #1c3fd8 62%, #3b7bff 100%);
-        border-radius: 24px; padding: 32px 38px; margin-bottom: 22px; color: #fff;
-        box-shadow: 0 16px 36px rgba(28, 63, 216, .26); animation: rise .5s ease both; }
+        box-shadow: 0 16px 36px rgba(28, 63, 216, .28); animation: rise .5s ease both; }
 .hero::before { content: ""; position: absolute; right: -90px; top: -130px; width: 360px; height: 360px;
-                border-radius: 50%; border: 1.5px solid rgba(255,255,255,.15); }
+                border-radius: 50%; border: 1.5px solid rgba(255,255,255,.16); }
 .hero::after { content: ""; position: absolute; right: -30px; top: -70px; width: 240px; height: 240px;
-               border-radius: 50%; border: 1.5px solid rgba(255,255,255,.10); }
-.hero-icon { width: 64px; height: 64px; flex-shrink: 0; border-radius: 19px; font-size: 1.9rem;
-             display: flex; align-items: center; justify-content: center;
-             background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); }
-.hero h1 { color: #fff; font-size: 2.2rem; font-weight: 800; margin: 0 0 4px 0; padding: 0; line-height: 1.15; }
-.hero p { color: #c7d5ff; margin: 0; font-size: 1.02rem; }
+               border-radius: 50%; border: 1.5px solid rgba(255,255,255,.11); }
+.hero h1 { color: #fff; font-size: 2.3rem; font-weight: 800; margin: 0 0 4px 0; padding: 0; line-height: 1.15; }
+.hero p { color: #c7d5ff; margin: 0; font-size: 1.03rem; }
 
-/* ---------- kartlar */
-.card { background: #fff; border: 1px solid #e3e8f5; border-radius: 18px; padding: 18px 20px; height: 100%;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, .04); animation: rise .45s ease both;
-        transition: transform .18s ease, box-shadow .18s ease; }
-.card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(28, 63, 216, .10); }
-.card.positive { border-top: 4px solid #16a34a; }
-.card.neutral  { border-top: 4px solid #eab308; }
-.card.negative { border-top: 4px solid #dc2626; }
-.card .label { font-size: .72rem; font-weight: 700; letter-spacing: .1em; color: #64748b; text-transform: uppercase; margin-bottom: 10px; }
-.card .value { font-size: 1.7rem; font-weight: 800; color: #0f172a; line-height: 1.2; }
-.card .sub { font-size: .85rem; color: #64748b; margin-top: 4px; }
-.tone { display: flex; align-items: center; gap: 12px; }
-.tone .emoji { font-size: 2.1rem; line-height: 1; }
-
-.badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 800; font-size: 1.05rem; letter-spacing: .04em; }
-.badge.positive { background: #e3f6ea; color: #15803d; }
-.badge.neutral  { background: #fdf3c8; color: #a16207; }
-.badge.negative { background: #fde4e4; color: #b91c1c; }
-
-.chip { display: inline-block; padding: 6px 14px; margin: 3px 6px 3px 0; border-radius: 999px; background: #e6edff; color: #1d3fd0; font-weight: 700; font-size: .9rem; }
-.chip.none { background: #f1f5f9; color: #64748b; font-weight: 500; }
-
-.meter { height: 10px; border-radius: 99px; background: #e8edf8; overflow: hidden; margin-top: 12px; }
-.meter > div { height: 100%; border-radius: 99px; transition: width .6s ease; }
-.meter.high > div { background: linear-gradient(90deg, #34d399, #16a34a); }
-.meter.mid  > div { background: linear-gradient(90deg, #fcd34d, #ca8a04); }
-.meter.low  > div { background: linear-gradient(90deg, #fca5a5, #dc2626); }
-
-.stat { border-radius: 18px; padding: 20px 14px; text-align: center; animation: rise .45s ease both;
-        transition: transform .18s ease; }
-.stat:hover { transform: translateY(-3px); }
-.stat .ico { font-size: 1.5rem; }
-.stat .num { font-size: 2.4rem; font-weight: 800; line-height: 1.1; }
-.stat .lbl { font-weight: 700; color: #334155; margin-top: 2px; }
-.stat .cnt { font-size: .8rem; color: #64748b; }
-.stat.positive { background: #e3f6ea; } .stat.positive .num { color: #15803d; }
-.stat.neutral  { background: #fdf3c8; } .stat.neutral  .num { color: #a16207; }
-.stat.negative { background: #fde4e4; } .stat.negative .num { color: #b91c1c; }
-
-.warn { background: #fff7e6; border: 1px solid #fcd9a0; color: #92400e; border-radius: 14px; padding: 12px 16px;
-        margin-top: 14px; font-size: .92rem; animation: rise .45s ease both; }
 .section-title { font-size: 1.12rem; font-weight: 800; color: #0f172a; margin: 26px 0 12px 0; padding-left: 12px;
                  border-left: 4px solid #2f5bff; line-height: 1.2; }
 
+/* ---------- ağ panellər (qrafiklər üçün) */
+[data-testid="stVerticalBlockBorderWrapper"] { background: #fff; border: 1px solid #d6def5 !important; border-radius: 18px !important;
+                                               box-shadow: 0 4px 14px rgba(40, 70, 160, .07); }
+
+/* ---------- tək rəy kartları */
+.card { background: #fff; border: 1px solid #d6def5; border-radius: 18px; padding: 18px 20px; height: 100%;
+        box-shadow: 0 4px 14px rgba(40, 70, 160, .07); animation: rise .45s ease both; }
+.card.positive { border-top: 4px solid #16a34a; }
+.card.neutral  { border-top: 4px solid #f59e0b; }
+.card.negative { border-top: 4px solid #dc2626; }
+.card .label { font-size: .72rem; font-weight: 700; letter-spacing: .1em; color: #64748b; text-transform: uppercase; margin-bottom: 12px; }
+.card .sub { font-size: .88rem; color: #64748b; margin-top: 8px; }
+.badge { display: inline-block; padding: 8px 22px; border-radius: 999px; font-weight: 800; font-size: 1.25rem; letter-spacing: .05em; color: #fff; }
+.badge.positive { background: #16a34a; } .badge.neutral { background: #f59e0b; } .badge.negative { background: #dc2626; }
+.ringrow { display: flex; align-items: center; gap: 16px; }
+.ring { position: relative; width: 92px; height: 92px; border-radius: 50%; flex-shrink: 0;
+        background: conic-gradient(var(--c) calc(var(--p) * 1%), #e3e9f8 0); display: flex; align-items: center; justify-content: center; }
+.ring::before { content: ""; position: absolute; inset: 10px; background: #fff; border-radius: 50%; }
+.ring span { position: relative; font-weight: 800; font-size: 1.3rem; color: #0f172a; }
+.ringtxt { font-weight: 700; color: #334155; }
+
+/* ---------- etiketlər (pill) */
+.tag { display: inline-block; padding: 5px 13px; margin: 3px 6px 3px 0; border-radius: 999px; font-weight: 700; font-size: .85rem; }
+.tag.t-price    { background: #fef3c7; color: #b45309; }
+.tag.t-service  { background: #ede9fe; color: #6d28d9; }
+.tag.t-quality  { background: #e0f2fe; color: #0369a1; }
+.tag.t-delivery { background: #fce7f3; color: #be185d; }
+.tag.none { background: #f1f5f9; color: #64748b; font-weight: 500; }
+.warn { background: #fff4dc; border: 1px solid #f5cf85; color: #92400e; border-radius: 14px; padding: 12px 16px;
+        margin-top: 14px; font-size: .92rem; animation: rise .45s ease both; }
+
+/* ---------- dashboard kartları (tile) */
+.tile { border-radius: 18px; padding: 18px 20px; color: #fff; min-height: 128px; animation: rise .45s ease both;
+        box-shadow: 0 10px 22px rgba(30, 50, 120, .16); }
+.tile .tl { font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; opacity: .9; }
+.tile .tv { font-size: 2.35rem; font-weight: 800; line-height: 1.15; margin-top: 6px; }
+.tile .tv.small { font-size: 1.55rem; padding: 7px 0 3px 0; }
+.tile .ts { font-size: .86rem; opacity: .92; margin-top: 2px; }
+.tile .tbar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.3); margin-top: 12px; overflow: hidden; }
+.tile .tbar > div { height: 100%; background: #fff; border-radius: 99px; }
+.tile.blue   { background: linear-gradient(135deg, #2748d8, #5b8cff); }
+.tile.green  { background: linear-gradient(135deg, #15803d, #34c06a); }
+.tile.amber  { background: linear-gradient(135deg, #d97706, #fbbf24); }
+.tile.red    { background: linear-gradient(135deg, #c81e1e, #f26a6a); }
+.tile.purple { background: linear-gradient(135deg, #6d28d9, #a78bfa); }
+.tile.teal   { background: linear-gradient(135deg, #0e7490, #38bdf8); }
+.tile.pink   { background: linear-gradient(135deg, #be185d, #f472b6); }
+
+/* ---------- nəticə cədvəli */
+.tbl-wrap { max-height: 470px; overflow: auto; background: #fff; border: 1px solid #d6def5; border-radius: 18px;
+            box-shadow: 0 4px 14px rgba(40, 70, 160, .07); }
+.tbl { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tbl thead th { position: sticky; top: 0; background: #eef2fd; color: #475569; text-align: left; font-size: .75rem;
+                letter-spacing: .07em; text-transform: uppercase; padding: 12px 14px; border-bottom: 1px solid #d6def5; z-index: 1; }
+.tbl td { padding: 11px 14px; border-bottom: 1px solid #edf0fa; vertical-align: middle; color: #1e293b; }
+.tbl tr:hover td { background: #f6f8ff; }
+.tbl td.txt { min-width: 280px; max-width: 520px; }
+.tbl td.num { color: #94a3b8; width: 40px; }
+.pill { display: inline-block; padding: 4px 13px; border-radius: 999px; font-weight: 800; font-size: .76rem; letter-spacing: .05em; color: #fff; }
+.pill.positive { background: #16a34a; } .pill.neutral { background: #f59e0b; } .pill.negative { background: #dc2626; } .pill.err { background: #64748b; }
+.cdot { display: inline-block; min-width: 46px; text-align: center; padding: 4px 8px; border-radius: 999px; font-weight: 800; font-size: .8rem; color: #fff; }
+.cdot.high { background: #16a34a; } .cdot.mid { background: #d97706; } .cdot.low { background: #dc2626; }
+.flag { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .76rem; font-weight: 700; background: #fff4dc; color: #92400e; border: 1px solid #f5cf85; }
+
 /* ---------- düymələr, tablar, xanalar */
-div.stButton > button { border-radius: 12px; font-weight: 700; padding: .55rem 1.2rem; border: 1px solid #cdd8f5;
-                        background: #fff; transition: all .15s ease; }
-div.stButton > button:hover { border-color: #2f5bff; color: #2f5bff; transform: translateY(-1px);
-                              box-shadow: 0 6px 14px rgba(47, 91, 255, .14); }
-div.stButton > button[kind="primary"] { background: linear-gradient(135deg, #1c3fd8, #3b7bff); border: 0; color: #fff;
-                                        box-shadow: 0 8px 18px rgba(28, 63, 216, .28); }
-div.stButton > button[kind="primary"]:hover { color: #fff; box-shadow: 0 10px 22px rgba(28, 63, 216, .38); }
-.stTabs [data-baseweb="tab-list"] { gap: 4px; background: #e8edfa; padding: 5px; border-radius: 14px; width: fit-content; }
-.stTabs [data-baseweb="tab"] { border-radius: 10px; font-weight: 700; padding: 8px 20px; height: auto; }
-.stTabs [aria-selected="true"] { background: #fff; color: #1d3fd0; box-shadow: 0 2px 8px rgba(15, 23, 42, .08); }
+div.stButton > button { border-radius: 12px; font-weight: 700; padding: .55rem 1.3rem; border: 1px solid #c4d0f2; background: #fff; transition: all .15s ease; }
+div.stButton > button:hover { border-color: #2f5bff; color: #2f5bff; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(47, 91, 255, .15); }
+div.stButton > button[kind="primary"] { background: linear-gradient(135deg, #1c3fd8, #3b7bff); border: 0; color: #fff; box-shadow: 0 8px 18px rgba(28, 63, 216, .3); }
+div.stButton > button[kind="primary"]:hover { color: #fff; box-shadow: 0 10px 22px rgba(28, 63, 216, .4); }
+.stTabs [data-baseweb="tab-list"] { gap: 4px; background: #cfd9f5; padding: 5px; border-radius: 14px; width: fit-content; }
+.stTabs [data-baseweb="tab"] { border-radius: 10px; font-weight: 700; padding: 8px 22px; height: auto; }
+.stTabs [aria-selected="true"] { background: #fff; color: #1d3fd0; box-shadow: 0 2px 8px rgba(15, 23, 42, .1); }
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
 textarea { border-radius: 14px !important; font-size: 1rem !important; }
-textarea:focus { border-color: #2f5bff !important; box-shadow: 0 0 0 3px rgba(47, 91, 255, .15) !important; }
-[data-testid="stSidebar"] { background: #ffffff; border-right: 1px solid #e3e8f5; }
+textarea:focus { border-color: #2f5bff !important; box-shadow: 0 0 0 3px rgba(47, 91, 255, .18) !important; }
 </style>
 """,
     unsafe_allow_html=True,
@@ -139,23 +156,25 @@ def get_analyzer(mode: str, model: str, sarcasm: bool):
     return GeminiAnalyzer(model=model, sarcasm_rules=sarcasm)
 
 
-def chips(topics: list[str]) -> str:
-    if not topics:
-        return '<span class="chip none">Mövzu tapılmadı</span>'
-    return "".join(f'<span class="chip">{TOPIC_ICONS[t]} {TOPIC_LABELS_AZ[t]}</span>' for t in topics)
-
-
-def conf_level(c: float) -> tuple[str, str]:
+def conf_level(c: float) -> tuple[str, str, str]:
     if c >= 0.8:
-        return "high", "yüksək"
+        return "high", "yüksək", "#16a34a"
     if c >= 0.6:
-        return "mid", "orta"
-    return "low", "aşağı"
+        return "mid", "orta", "#d97706"
+    return "low", "aşağı", "#dc2626"
 
 
-def card(label: str, value: str, sub: str = "") -> str:
-    sub_html = f'<div class="sub">{sub}</div>' if sub else ""
-    return f'<div class="card"><div class="label">{label}</div><div class="value">{value}</div>{sub_html}</div>'
+def tags(topics: list[str]) -> str:
+    if not topics:
+        return '<span class="tag none">Mövzu tapılmadı</span>'
+    return "".join(f'<span class="tag t-{t}">{TOPIC_LABELS_AZ[t]}</span>' for t in topics)
+
+
+def tile(cls: str, label: str, value: str, sub: str = "", pct=None, small: bool = False) -> str:
+    bar = f'<div class="tbar"><div style="width:{pct}%"></div></div>' if pct is not None else ""
+    sub_html = f'<div class="ts">{sub}</div>' if sub else ""
+    size = " small" if small else ""
+    return f'<div class="tile {cls}"><div class="tl">{label}</div><div class="tv{size}">{value}</div>{sub_html}{bar}</div>'
 
 
 def show_single(r: dict) -> None:
@@ -163,97 +182,143 @@ def show_single(r: dict) -> None:
         st.error(f"Analiz alınmadı: {r['error']}")
         return
     s = r["sentiment"]
-    level, level_txt = conf_level(r["confidence"])
-    c1, c2, c3 = st.columns([1, 1, 1.4])
+    level, level_txt, color = conf_level(r["confidence"])
+    c1, c2, c3 = st.columns([1, 1.1, 1.3])
     c1.markdown(
         f'<div class="card {s}"><div class="label">Ton</div>'
-        f'<div class="tone"><span class="emoji">{EMOJI[s]}</span><span class="badge {s}">{s.upper()}</span></div>'
+        f'<span class="badge {s}">{s.upper()}</span>'
         f'<div class="sub">{SENTIMENT_LABELS_AZ[s]}</div></div>',
         unsafe_allow_html=True,
     )
     c2.markdown(
-        f'<div class="card"><div class="label">Etibarlılıq</div><div class="value">{r["confidence"]:.2f}</div>'
-        f'<div class="meter {level}"><div style="width:{int(r["confidence"] * 100)}%"></div></div>'
-        f'<div class="sub">{level_txt}</div></div>',
+        f'<div class="card"><div class="label">Etibarlılıq</div><div class="ringrow">'
+        f'<div class="ring" style="--p:{int(r["confidence"] * 100)};--c:{color}"><span>{r["confidence"]:.2f}</span></div>'
+        f'<div class="ringtxt">{level_txt}</div></div></div>',
         unsafe_allow_html=True,
     )
-    c3.markdown(
-        f'<div class="card"><div class="label">Mövzu</div>{chips(r["topics"])}</div>',
-        unsafe_allow_html=True,
-    )
+    c3.markdown(f'<div class="card"><div class="label">Mövzu</div>{tags(r["topics"])}</div>', unsafe_allow_html=True)
     if r["is_sarcastic"]:
         st.markdown(
-            '<div class="warn">🎭 <b>Sarkazm ehtimalı:</b> rəy ironik görünür. '
+            '<div class="warn"><b>Sarkazm ehtimalı:</b> rəy ironik görünür. '
             "Ton real mənaya görə təyin edilib, amma nəticəni əl ilə yoxlamaq məsləhətdir.</div>",
             unsafe_allow_html=True,
         )
     elif r["needs_review"]:
         st.markdown(
-            '<div class="warn">⚠️ <b>Etibarlılıq aşağıdır.</b> Nəticəni əl ilə yoxlamaq məsləhətdir.</div>',
+            '<div class="warn"><b>Etibarlılıq aşağıdır.</b> Nəticəni əl ilə yoxlamaq məsləhətdir.</div>',
             unsafe_allow_html=True,
         )
     with st.expander("JSON nəticəsi"):
         st.json({k: r[k] for k in ("text", "sentiment", "topics", "confidence", "is_sarcastic")})
 
 
-def stat_cards(stats: dict) -> None:
-    cols = st.columns(3)
-    for col, s in zip(cols, ("positive", "neutral", "negative")):
-        d = stats["sentiment"][s]
-        col.markdown(
-            f'<div class="stat {s}"><div class="ico">{EMOJI[s]}</div><div class="num">{d["percent"]:.0f}%</div>'
-            f'<div class="lbl">{s.capitalize()}</div><div class="cnt">{d["count"]} rəy</div></div>',
-            unsafe_allow_html=True,
-        )
-    top = stats["top_topic"]
-    top_txt = f'{TOPIC_ICONS[top["topic"]]} {TOPIC_LABELS_AZ[top["topic"]]}' if top else "yoxdur"
-    top_sub = f'{top["count"]} dəfə qeyd olunub' if top else ""
+def chart_layout(fig: go.Figure, title: str, height: int = 320) -> go.Figure:
+    fig.update_layout(
+        title=dict(text=f"<b>{title}</b>", x=0.02, font=dict(size=15, color="#0f172a")),
+        height=height, margin=dict(t=52, b=14, l=14, r=18),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(family="Inter", color="#334155"),
+    )
+    return fig
+
+
+def donut(labels, values, colors, title: str, total) -> go.Figure:
+    fig = go.Figure(go.Pie(
+        labels=labels, values=values, hole=0.64, sort=False,
+        marker=dict(colors=colors, line=dict(color="#ffffff", width=3)),
+        textinfo="percent", textfont=dict(size=13, color="#ffffff"),
+    ))
+    fig.add_annotation(text=f"<b>{total}</b>", x=0.5, y=0.5, showarrow=False, font=dict(size=28, color="#0f172a"))
+    fig.update_layout(legend=dict(orientation="h", y=-0.04, x=0.5, xanchor="center"))
+    return chart_layout(fig, title)
+
+
+def dashboard(stats: dict, results: list[dict]) -> None:
+    sent, n = stats["sentiment"], stats["analyzed"]
+
+    cols = st.columns(4)
+    cols[0].markdown(tile("blue", "Analiz edilən rəy", str(n), f'{stats["errors"]} xəta' if stats["errors"] else "uğurla emal edildi"),
+                     unsafe_allow_html=True)
+    for col, (s, cls, name) in zip(cols[1:], (("positive", "green", "Positive"), ("neutral", "amber", "Neutral"), ("negative", "red", "Negative"))):
+        d = sent[s]
+        col.markdown(tile(cls, name, f'{d["percent"]:.0f}%', f'{d["count"]} rəy', pct=d["percent"]), unsafe_allow_html=True)
+
     st.write("")
-    k1, k2, k3, k4 = st.columns(4)
-    k1.markdown(card("Analiz edilən rəy", str(stats["analyzed"]),
-                     f'{stats["errors"]} xəta' if stats["errors"] else ""), unsafe_allow_html=True)
-    k2.markdown(card("Ən çox qeyd olunan mövzu", top_txt, top_sub), unsafe_allow_html=True)
-    k3.markdown(card("Orta etibarlılıq", f'{stats["avg_confidence"]:.2f}'), unsafe_allow_html=True)
-    k4.markdown(card("Yoxlama tələb edən", str(stats["needs_review_count"]),
-                     f'{stats["sarcastic_count"]} sarkazm' if stats["sarcastic_count"] else ""),
+    top = stats["top_topic"]
+    k1, k2, k3 = st.columns(3)
+    k1.markdown(tile("purple", "Orta etibarlılıq", f'{stats["avg_confidence"]:.2f}', "0 ilə 1 arası", pct=stats["avg_confidence"] * 100),
+                unsafe_allow_html=True)
+    k2.markdown(tile("teal", "Ən çox qeyd olunan mövzu", TOPIC_LABELS_AZ[top["topic"]] if top else "yoxdur",
+                     f'{top["count"]} dəfə qeyd olunub' if top else "", small=True), unsafe_allow_html=True)
+    k3.markdown(tile("pink", "Yoxlama tələb edən", str(stats["needs_review_count"]),
+                     f'o cümlədən {stats["sarcastic_count"]} sarkazm' if stats["sarcastic_count"] else "sarkazm tapılmadı"),
                 unsafe_allow_html=True)
 
-
-def charts(stats: dict) -> None:
+    st.write("")
     left, right = st.columns(2)
-    sent = stats["sentiment"]
-    donut = go.Figure(go.Pie(
-        labels=[s.capitalize() for s in sent],
-        values=[sent[s]["count"] for s in sent],
-        hole=0.64, sort=False,
-        marker=dict(colors=[COLORS[s] for s in sent], line=dict(color="#ffffff", width=3)),
-        textinfo="percent", textfont=dict(size=14, color="#ffffff"),
-    ))
-    donut.add_annotation(text=f'<b>{stats["analyzed"]}</b><br><span style="font-size:12px;color:#64748b">rəy</span>',
-                         x=0.5, y=0.5, showarrow=False, font=dict(size=26, color="#0f172a"))
-    donut.update_layout(title="Ton bölgüsü", height=340, margin=dict(t=50, b=10, l=10, r=10),
-                        paper_bgcolor="rgba(0,0,0,0)", font=dict(family="Inter"),
-                        legend=dict(orientation="h", y=-0.05))
-    left.plotly_chart(donut, width="stretch")
+    with left, st.container(border=True):
+        st.plotly_chart(
+            donut([s.capitalize() for s in SENTIMENTS], [sent[s]["count"] for s in SENTIMENTS],
+                  [TONE_COLORS[s] for s in SENTIMENTS], "Ton bölgüsü", n),
+            width="stretch")
+    with right, st.container(border=True):
+        counts = stats["topics"]
+        if sum(counts.values()):
+            st.plotly_chart(
+                donut([TOPIC_LABELS_AZ[t] for t in TOPICS], [counts[t] for t in TOPICS],
+                      [TOPIC_COLORS[t] for t in TOPICS], "Mövzu bölgüsü", sum(counts.values())),
+                width="stretch")
+        else:
+            st.info("Mövzu tapılmadı.")
 
-    topics = stats["topics"]
-    bar = go.Figure(go.Bar(
-        x=list(topics.values()), y=[f"{TOPIC_ICONS[t]} {TOPIC_LABELS_AZ[t]}" for t in topics],
-        orientation="h", marker=dict(color="#2f5bff", cornerradius=8),
-        text=list(topics.values()), textposition="outside",
-    ))
-    bar.update_layout(title="Mövzular üzrə say", height=340, margin=dict(t=50, b=10, l=10, r=30),
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      font=dict(family="Inter"), yaxis=dict(autorange="reversed"),
-                      xaxis=dict(showgrid=True, gridcolor="#e8edf8", zeroline=False))
-    right.plotly_chart(bar, width="stretch")
+    left, right = st.columns(2)
+    with left, st.container(border=True):
+        ts = stats["topic_sentiment"]
+        fig = go.Figure()
+        for s in SENTIMENTS:
+            fig.add_bar(name=s.capitalize(), y=[TOPIC_LABELS_AZ[t] for t in TOPICS], x=[ts[t][s] for t in TOPICS],
+                        orientation="h", marker_color=TONE_COLORS[s])
+        fig.update_layout(barmode="stack", yaxis=dict(autorange="reversed"),
+                          xaxis=dict(showgrid=True, gridcolor="#e8edf8", zeroline=False),
+                          legend=dict(orientation="h", y=-0.12, x=0.5, xanchor="center"))
+        st.plotly_chart(chart_layout(fig, "Mövzulara görə ton"), width="stretch")
+    with right, st.container(border=True):
+        confs = [r["confidence"] for r in results if r["status"] == "ok"]
+        fig = go.Figure(go.Histogram(x=confs, xbins=dict(start=0, end=1, size=0.1), marker_color="#5b8cff",
+                                     marker_line=dict(color="#ffffff", width=2)))
+        fig.update_layout(xaxis=dict(range=[0, 1], title="Etibarlılıq"), yaxis=dict(title="Rəy sayı", gridcolor="#e8edf8"),
+                          bargap=0.05)
+        st.plotly_chart(chart_layout(fig, "Etibarlılıq paylanması"), width="stretch")
 
 
-TONE_STYLE = {
-    "positive": "background-color:#e3f6ea;color:#15803d;font-weight:700",
-    "neutral": "background-color:#fdf3c8;color:#a16207;font-weight:700",
-    "negative": "background-color:#fde4e4;color:#b91c1c;font-weight:700",
-}
+def results_html(results: list[dict], flt: str) -> str:
+    rows = []
+    for i, r in enumerate(results, start=1):
+        ok = r["status"] == "ok"
+        if flt == "Müsbət" and r["sentiment"] != "positive":
+            continue
+        if flt == "Neytral" and r["sentiment"] != "neutral":
+            continue
+        if flt == "Mənfi" and r["sentiment"] != "negative":
+            continue
+        if flt == "Yoxlama tələb edən" and not r["needs_review"]:
+            continue
+        if ok:
+            level = conf_level(r["confidence"])[0]
+            tone = f'<span class="pill {r["sentiment"]}">{r["sentiment"].upper()}</span>'
+            topics = tags(r["topics"]) if r["topics"] else ""
+            conf = f'<span class="cdot {level}">{r["confidence"]:.2f}</span>'
+            note = '<span class="flag">Sarkazm</span>' if r["is_sarcastic"] else ('<span class="flag">Yoxla</span>' if r["needs_review"] else "")
+        else:
+            tone, topics, conf = '<span class="pill err">XƏTA</span>', "", ""
+            note = html.escape(str(r["error"]))
+        rows.append(
+            f'<tr><td class="num">{i}</td><td class="txt">{html.escape(r["text"])}</td><td>{tone}</td>'
+            f'<td>{topics}</td><td>{conf}</td><td>{note}</td></tr>'
+        )
+    if not rows:
+        return '<div class="warn">Bu filtr üzrə rəy yoxdur.</div>'
+    head = "<tr><th>#</th><th>Rəy</th><th>Ton</th><th>Mövzu</th><th>Etibarlılıq</th><th>Qeyd</th></tr>"
+    return f'<div class="tbl-wrap"><table class="tbl"><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'
 
 
 def results_table(results: list[dict]) -> pd.DataFrame:
@@ -269,24 +334,9 @@ def results_table(results: list[dict]) -> pd.DataFrame:
     } for r in results])
 
 
-def show_table(table: pd.DataFrame) -> None:
-    styler = table.style
-    color = getattr(styler, "map", None) or styler.applymap  # pandas 2.1+ / köhnə
-    styled = color(lambda v: TONE_STYLE.get(v, ""), subset=["Ton"])
-    st.dataframe(
-        styled, width="stretch", height=400, hide_index=True,
-        column_config={
-            "Rəy": st.column_config.TextColumn("Rəy", width="large"),
-            "Etibarlılıq": st.column_config.ProgressColumn("Etibarlılıq", min_value=0.0, max_value=1.0, format="%.2f"),
-            "Sarkazm": st.column_config.CheckboxColumn("Sarkazm"),
-            "Yoxla": st.column_config.CheckboxColumn("Yoxla"),
-        },
-    )
-
-
 # ------------------------------------------------------------------ SIDEBAR
 with st.sidebar:
-    st.markdown("### ⚙️ Parametrlər")
+    st.markdown("### Parametrlər")
     mode_label = st.radio("Analiz modeli", ["Gemini (LLM)", "Baseline (açar sözlər)"],
                           help="Baseline API açarı tələb etmir, amma daha zəifdir.")
     mode = "llm" if mode_label.startswith("Gemini") else "baseline"
@@ -296,7 +346,7 @@ with st.sidebar:
 try:
     analyzer = get_analyzer(mode, model_name, sarcasm)
 except MissingAPIKeyError:
-    st.error("🔑 Gemini API açarı tapılmadı. Soldakı menyudan Baseline rejimini seçə bilərsiniz.")
+    st.error("Gemini API açarı tapılmadı. Soldakı menyudan Baseline rejimini seçə bilərsiniz.")
     analyzer = None
 except Exception as exc:  # noqa: BLE001
     st.error(f"Model yüklənmədi: {exc}")
@@ -306,11 +356,8 @@ except Exception as exc:  # noqa: BLE001
 st.markdown(
     """
 <div class="hero">
-  <div class="hero-icon">💬</div>
-  <div>
-    <h1>Smart Feedback Analyzer</h1>
-    <p>Müştəri rəylərinin tonunu və mövzusunu müəyyən edən AI aləti</p>
-  </div>
+  <h1>Smart Feedback Analyzer</h1>
+  <p>Müştəri rəylərinin tonunu və mövzusunu müəyyən edən AI aləti</p>
 </div>
 """,
     unsafe_allow_html=True,
@@ -319,7 +366,7 @@ st.markdown(
 if analyzer is None:
     st.stop()
 
-tab1, tab2 = st.tabs(["💬 Tək rəy", "📊 Toplu analiz"])
+tab1, tab2 = st.tabs(["Tək rəy", "Toplu analiz"])
 
 # ---------------------------------------------------------------- TAB 1
 with tab1:
@@ -336,7 +383,7 @@ with tab1:
     for i, (col, (label, text)) in enumerate(zip(ex_cols, EXAMPLES)):
         col.button(label, key=f"ex{i}", on_click=_use_example, args=(text,))
 
-    if st.button("🔍 Analiz et", type="primary"):
+    if st.button("Analiz et", type="primary"):
         text = st.session_state["review_text"]
         if not text.strip():
             st.warning("Zəhmət olmasa, rəy daxil edin.")
@@ -386,7 +433,7 @@ with tab2:
         st.warning(f"Maksimum {MAX_BULK} rəy analiz edilir (yüklənən: {len(texts)}). İlk {MAX_BULK} götürüldü.")
         texts = texts[:MAX_BULK]
 
-    if st.button("🚀 Toplu analizə başla", type="primary", disabled=not texts):
+    if st.button("Toplu analizə başla", type="primary", disabled=not texts):
         bar = st.progress(0.0, text="Analiz gedir...")
         results = analyzer.analyze_bulk(texts, progress=lambda d, t: bar.progress(d / t, text=f"{d}/{t} rəy"))
         bar.empty()
@@ -395,21 +442,22 @@ with tab2:
     results = st.session_state.get("bulk_results")
     if results:
         stats = summarize(results)
-        st.markdown('<div class="section-title">Ümumi mənzərə</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-title">Dashboard</div>', unsafe_allow_html=True)
         if stats["analyzed"] == 0:
             st.error("Heç bir rəy analiz edilə bilmədi. Cədvəldəki xətalara baxın.")
         else:
-            stat_cards(stats)
-            charts(stats)
+            dashboard(stats, results)
 
         st.markdown('<div class="section-title">Ətraflı nəticələr</div>', unsafe_allow_html=True)
-        table = results_table(results)
-        show_table(table)
+        flt = st.radio("Filtr", FILTERS, horizontal=True, label_visibility="collapsed")
+        st.markdown(results_html(results, flt), unsafe_allow_html=True)
 
+        st.write("")
+        table = results_table(results)
         d1, d2, d3, _ = st.columns([1, 1, 1, 2])
-        d1.download_button("⬇️ CSV", table.to_csv(index=False).encode("utf-8-sig"),
+        d1.download_button("CSV yüklə", table.to_csv(index=False).encode("utf-8-sig"),
                            "analysis_results.csv", "text/csv")
-        d2.download_button("⬇️ JSON (rəylər)", json.dumps(results, ensure_ascii=False, indent=2),
+        d2.download_button("JSON (rəylər)", json.dumps(results, ensure_ascii=False, indent=2),
                            "analysis_results.json", "application/json")
-        d3.download_button("⬇️ JSON (statistika)", json.dumps(stats, ensure_ascii=False, indent=2),
+        d3.download_button("JSON (statistika)", json.dumps(stats, ensure_ascii=False, indent=2),
                            "statistics.json", "application/json")
