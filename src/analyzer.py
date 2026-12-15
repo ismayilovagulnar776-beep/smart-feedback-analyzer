@@ -53,10 +53,10 @@ SARCASM RULES (very important):
 - Praise words ("great", "əla", "nə gözəl", "bəh-bəh", "super", "love it") combined with a complaint, an unpleasant fact (long delay, defect, nobody answers) or exaggeration are usually sarcasm. Judge by the described FACTS, not by the praise word.
 - If a review is sarcastic: is_sarcastic=true, "sentiment" must be the REAL meaning (usually negative), and confidence must not be higher than 0.85.
 - Examples:
-  "Əla, sifarişim cəmi 3 həftəyə gəldi" -> sentiment negative, topics ["delivery"], is_sarcastic true
-  "Wow, amazing, it broke after one day" -> sentiment negative, topics ["quality"], is_sarcastic true
-  "Nə gözəl xidmət, heç kim telefonu açmır" -> sentiment negative, topics ["service"], is_sarcastic true
-  "Əla, sifarişim 2 günə gəldi!" -> sentiment positive, topics ["delivery"], is_sarcastic false (the fact is good, so it is sincere)"""
+  "Bravo, yeni qulaqlıq bir həftəyə susdu" -> sentiment negative, topics ["quality"], is_sarcastic true
+  "Thanks a lot for ignoring my refund request for a whole month" -> sentiment negative, topics ["service"], is_sarcastic true
+  "Çox ucuzdur, cəmi aylıq maaşımın yarısı" -> sentiment negative, topics ["price"], is_sarcastic true
+  "Super, bağlama səhər gəldi, hər şey yerindədir" -> sentiment positive, topics ["delivery"], is_sarcastic false (the facts are good, so the praise is sincere)"""
 
 
 def build_system_prompt(sarcasm_rules: bool = True) -> str:
