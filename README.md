@@ -148,10 +148,11 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
 - **Topic F1-score (Micro):** Mövzuların müəyyən edilməsinin ümumi performansı.
 - **Sarcasm Accuracy:** Sarkastik rəylərin düzgün müəyyən edilmə faizi.
 
-  <img width="1042" height="347" alt="image" src="https://github.com/user-attachments/assets/5cdd8acc-0630-40e8-8f6f-33c54364504c" />
+ <img width="1032" height="351" alt="image" src="https://github.com/user-attachments/assets/b7e8f098-0cd8-4cea-a4c9-e780fbee5a59" />
+ <img width="1033" height="336" alt="image" src="https://github.com/user-attachments/assets/b08f6cd0-1e4a-4892-bdd1-d5264bcc063d" />
 
 
-  ### Sarkazm qaydalarının təsirinin yoxlanılması (Ablation Testing)
+ ### Sarkazm qaydalarının təsirinin yoxlanılması (Ablation Testing)
 
 Sarkazm qaydalarının modelin performansına təsirini ölçmək üçün eyni 20 test nümunəsi iki fərqli rejimdə qiymətləndirilmişdir:
 
