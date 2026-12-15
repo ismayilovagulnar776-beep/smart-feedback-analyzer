@@ -49,7 +49,17 @@ header[data-testid="stHeader"] { background: transparent; }
 [data-testid="stSidebarCollapseButton"] { visibility: visible !important; }
 .stApp { background: linear-gradient(160deg, #d9e2fa 0%, #e4e9fc 45%, #ebe4fa 100%); background-attachment: fixed; }
 .block-container { padding-top: 1.4rem; max-width: 1140px; }
-[data-testid="stSidebar"] { background: #e9eefc; border-right: 1px solid #cfd9f3; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #e3e9fc 0%, #ebe6fa 100%); border-right: 1px solid #cfd9f3; }
+.side-title { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #1d3fd0;
+              padding: 4px 0 4px 12px; margin: 10px 0 14px 0; border-left: 4px solid #2f5bff; }
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 10px; }
+[data-testid="stSidebar"] [role="radiogroup"] > label { background: #fff; border: 1.5px solid #cfd9f3; border-radius: 14px;
+        padding: 12px 16px; margin: 0; width: 100%; transition: all .15s ease; box-shadow: 0 2px 8px rgba(40, 70, 160, .05); }
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover { border-color: #2f5bff; }
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) { border-color: #2f5bff; background: #eef3ff;
+        box-shadow: 0 6px 16px rgba(47, 91, 255, .18); }
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) p { color: #1d3fd0; font-weight: 800; }
+[data-testid="stSidebar"] [role="radiogroup"] p { font-weight: 600; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -136,10 +146,11 @@ div.stButton > button { border-radius: 12px; font-weight: 700; padding: .55rem 1
 div.stButton > button:hover { border-color: #2f5bff; color: #2f5bff; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(47, 91, 255, .15); }
 div.stButton > button[kind="primary"] { background: linear-gradient(135deg, #1c3fd8, #3b7bff); border: 0; color: #fff; box-shadow: 0 8px 18px rgba(28, 63, 216, .3); }
 div.stButton > button[kind="primary"]:hover { color: #fff; box-shadow: 0 10px 22px rgba(28, 63, 216, .4); }
-.stTabs [data-baseweb="tab-list"] { gap: 4px; background: #cfd9f5; padding: 5px; border-radius: 14px; width: fit-content; }
-.stTabs [data-baseweb="tab"] { border-radius: 10px; font-weight: 700; padding: 8px 22px; height: auto; }
-.stTabs [aria-selected="true"] { background: #fff; color: #1d3fd0; box-shadow: 0 2px 8px rgba(15, 23, 42, .1); }
-.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
+.stTabs [data-baseweb="tab-list"] { gap: 10px; background: transparent; }
+.stTabs [data-baseweb="tab-border"] { background-color: #c4d0f2; }
+.stTabs [data-baseweb="tab"] { font-weight: 700; padding: 10px 22px; height: auto; background: transparent; }
+.stTabs [aria-selected="true"] { color: #1d3fd0; background: transparent; }
+.stTabs [data-baseweb="tab-highlight"] { background-color: #2f5bff; height: 3px; }
 textarea { border-radius: 14px !important; font-size: 1rem !important; }
 textarea:focus { border-color: #2f5bff !important; box-shadow: 0 0 0 3px rgba(47, 91, 255, .18) !important; }
 </style>
@@ -336,7 +347,7 @@ def results_table(results: list[dict]) -> pd.DataFrame:
 
 # ------------------------------------------------------------------ SIDEBAR
 with st.sidebar:
-    st.markdown("### Parametrlər")
+    st.markdown('<div class="side-title">Parametrlər</div>', unsafe_allow_html=True)
     mode_label = st.radio("Analiz modeli", ["Gemini (LLM)", "Baseline (açar sözlər)"],
                           help="Baseline API açarı tələb etmir, amma daha zəifdir.")
     mode = "llm" if mode_label.startswith("Gemini") else "baseline"
@@ -379,9 +390,9 @@ with tab1:
         st.session_state["review_text"] = t
 
     st.caption("Nümunələr:")
-    ex_cols = st.columns(len(EXAMPLES))
+    ex_cols = st.columns([1, 1, 1, 1, 2.2], gap="small")
     for i, (col, (label, text)) in enumerate(zip(ex_cols, EXAMPLES)):
-        col.button(label, key=f"ex{i}", on_click=_use_example, args=(text,))
+        col.button(label, key=f"ex{i}", on_click=_use_example, args=(text,), width="stretch")
 
     if st.button("Analiz et", type="primary"):
         text = st.session_state["review_text"]
