@@ -145,7 +145,30 @@ Modelin performansını qiymətləndirmək üçün aşağıdakı metriklərdən 
 - **Macro F1-score:** Hər bir sentiment sinfinin nəticələrinin bərabər əhəmiyyətlə qiymətləndirilməsi.
 - **Topic F1-score (Micro):** Mövzuların müəyyən edilməsinin ümumi performansı.
 - **Sarcasm Accuracy:** Sarkastik rəylərin düzgün müəyyən edilmə faizi.
-  ### Gemini nəticələri (20 test nümunəsi)
+
+   ### Gemini nəticələri (20 test nümunəsi)
+  <img width="1042" height="347" alt="image" src="https://github.com/user-attachments/assets/5cdd8acc-0630-40e8-8f6f-33c54364504c" />
+
+
+| Evaluation Metric | Result |
+|---|---:|
+| Sentiment Accuracy | 100% |
+| Sentiment Macro F1-score | 1.000 |
+| Topic Precision (Micro) | 0.941 |
+| Topic Recall (Micro) | 1.000 |
+| Topic F1-score (Micro) | 0.970 |
+| Topic Exact Match | 95% |
+| Average Confidence | 0.911 |
+
+**Sentiment Confusion Matrix**
+
+| Actual / Predicted | Positive | Neutral | Negative |
+|---|---:|---:|---:|
+| Positive | 6 | 0 | 0 |
+| Neutral | 0 | 5 | 0 |
+| Negative | 0 | 0 | 9 |
+
+**Nəticə:** Gemini modeli test dəstindəki 20 rəyin hamısının sentiment kateqoriyasını düzgün müəyyən etmişdir. Mövzu müəyyənləşdirilməsində Micro F1-score 0.970 olmuşdur.
 
 Aşağıdakı cədvəl tətbiqin çıxışıdır (Gemini, sarkazm qaydaları yandırılmış).
 
