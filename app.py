@@ -30,10 +30,10 @@ MAX_BULK = 300
 TONE_COLORS = {"positive": "#16a34a", "neutral": "#f59e0b", "negative": "#dc2626"}
 TOPIC_COLORS = {"price": "#f59e0b", "service": "#8b5cf6", "quality": "#0ea5e9", "delivery": "#ec4899"}
 EXAMPLES = [
-    ("Qarışıq rəy", "Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir."),
-    ("Sarkazm", "Əla, sifarişim cəmi 3 həftəyə gəldi!"),
-    ("Diakritiksiz", "catdirilma cox gec oldu, mehsul da xarab cixdi"),
-    ("English", "Great quality and fast shipping, totally worth the price."),
+    "Çatdırılma çox gecikdi, amma məhsul keyfiyyətlidir.",
+    "Əla, sifarişim cəmi 3 həftəyə gəldi!",
+    "catdirilma cox gec oldu, mehsul da xarab cixdi",
+    "Great quality and fast shipping, totally worth the price.",
 ]
 FILTERS = ["Hamısı", "Müsbət", "Neytral", "Mənfi", "Yoxlama tələb edən"]
 
@@ -390,9 +390,9 @@ with tab1:
         st.session_state["review_text"] = t
 
     st.caption("Nümunələr:")
-    ex_cols = st.columns([1, 1, 1, 1, 2.2], gap="small")
-    for i, (col, (label, text)) in enumerate(zip(ex_cols, EXAMPLES)):
-        col.button(label, key=f"ex{i}", on_click=_use_example, args=(text,), width="stretch")
+    ex_cols = st.columns(4, gap="small")
+    for i, (col, text) in enumerate(zip(ex_cols, EXAMPLES)):
+        col.button(text, key=f"ex{i}", on_click=_use_example, args=(text,), width="stretch")
 
     if st.button("Analiz et", type="primary"):
         text = st.session_state["review_text"]
