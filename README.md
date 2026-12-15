@@ -229,7 +229,7 @@ Baseline 20 rəyin 8-də Gemini ilə fərqli ton verib (12/20 uyğunluq). Ən va
 **Nəticə:** Açar söz qaydaları sadə və birmənalı rəylərdə (#1, #2, #4, #7, #9, #10, #13, #14) Gemini ilə eyni cavab verir. Fərq kontekst tələb edən hallarda (sarkazm, qarışıq rəy, siyahıda olmayan ifadə) yaranır. Bu da LLM seçimini əsaslandırır.
 
 
-## 🤔 Sarkazm probleminin idarə edilməsi
+##  Sarkazm probleminin idarə edilməsi
 
 Sentiment Analysis zamanı qarşılaşılan əsas çətinliklərdən biri sarkazmdır.
 
@@ -300,26 +300,48 @@ git clone https://github.com/ismayilovagulnar776-beep/smart-feedback-analyzer.gi
 cd smart-feedback-analyzer
 ```
 
-**2. Virtual environment yaradın :**
+**2. Virtual environment yaradın:**
 
 Virtual environment layihə kitabxanalarını kompüterdəki digər Python layihələrindən ayırır.
 
-```bash python -m venv venv
+```bash
+python -m venv venv
 ```
 
-```bash venv\Scripts\activate          # Windows
-source venv/bin/activate       # macOS / Linux
+Aktivləşdirin:
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+macOS / Linux:
+
+```bash
+source venv/bin/activate
 ```
 
 **3. Kitabxanaları quraşdırın:**
 
-```bash pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
 ```
 
 **4. API açarını əlavə edin:**
 
-```bash copy .env.example .env         # Windows
-cp .env.example .env           # macOS / Linux
+`.env.example` faylının surətini `.env` adı ilə yaradın.
+
+Windows:
+
+```bash
+copy .env.example .env
+```
+
+macOS / Linux:
+
+```bash
+cp .env.example .env
 ```
 
 `.env` faylına açarı yazın:
@@ -330,7 +352,8 @@ GEMINI_API_KEY=your_api_key_here
 
 **5. Tətbiqi işə salın:**
 
-```bash streamlit run app.py
+```bash
+streamlit run app.py
 ```
 
 Tətbiq `http://localhost:8501` ünvanında açılacaq.
@@ -338,14 +361,21 @@ Tətbiq `http://localhost:8501` ünvanında açılacaq.
 
 ## 🧪 Testlərin işə salınması
 
-```bash pytest                                # vahid testlər (API lazım deyil, LLM mock edilir)
+Vahid testlər (API lazım deyil, LLM mock edilir):
+
+```bash
+pytest
+```
+
+Modelin qiymətləndirilməsi:
+
+```bash
 python evaluate.py                    # baseline + Gemini + sarkazm ablation
 python evaluate.py --mode baseline    # yalnız baseline (açar lazım deyil)
 python evaluate.py --mode ablation    # sarkazm qaydalarının təsiri
 ```
 
 Nəticələr `results/` qovluğuna yazılır.
-
 ## ⚠️ Məhdudiyyətlər
 
 Layihənin mövcud versiyasında bəzi məhdudiyyətlər mövcuddur:
