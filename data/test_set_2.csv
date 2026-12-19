@@ -1,20 +1,25 @@
 text,sentiment,topics,category,is_sarcastic
-"Qulaqlığı açanda artıq istifadə olunmuş kimi idi, deməli mağazanız ikinci əl bazarına da çıxıb.",negative,quality,sarcasm,true
-"Sifarişi gözləyə-gözləyə ağarmışam, kuryerə sağ olsun ki, məni bu qədər sınadı.",negative,delivery,sarcasm,true
-"Dəstək xidməti yaman operativdir, cəmi 10 gün sonra ""gözləyin"" yazdılar.",negative,service,sarcasm,true
-"Məhsul şəkildəkindən tamam fərqli gəldi, görünür sürpriz sevən komandanız var.",negative,quality,sarcasm,true
-"Bu qiymətə alıb 3 günə sındırmaq bacarığı hər adamda olmur, özümü təbrik edirəm.",negative,price;quality,sarcasm,true
-"Yeni telefonu qutudan çıxarıb şarj etdim, 5 dəqiqəyə söndü. Texnologiyanın zirvəsi.",negative,quality,sarcasm,true
-"Pulumu geri istedim, tezlikle baxacagiq dediler, indi 3 aydir o tezliyi gozleyirem.",negative,service;price,sarcasm,true
-"Kuryer sifarişi qapıya yox, qonşunun qapısına qoyub, görünür hədiyyə paylamaq kampaniyası keçirir.",negative,delivery,sarcasm,true
-"Wow, only three weeks to deliver a pair of socks. Truly record-breaking speed.",negative,delivery,sarcasm,true
-"Oh sure, because who needs a working zipper on a brand-new jacket anyway.",negative,quality,sarcasm,true
-Customer support replied in just 12 days. I'm genuinely moved by the urgency.,negative,service,sarcasm,true
-"Ну конечно, телефон проработал ровно два дня — какое потрясающее долголетие!",negative,quality,sarcasm,true
-"Курьер привёз посылку через месяц, наверное, шёл пешком из другого города. Очень оперативно.",negative,delivery,sarcasm,true
-"Əla keyfiyyət, çatdırılma bir günə gəldi.",positive,quality;delivery,praise_control,false
-"Super məhsuldur, qiymətinə görə çox sərfəlidir.",positive,price;quality,praise_control,false
-"Great service, they replaced the defective item the same day.",positive,service;quality,praise_control,false
-"Nə gözəl qablaşdırma, hər şey zədəsiz gəlib.",positive,delivery,praise_control,false
-"Отличный магазин, доставили вовремя, всё как в описании.",positive,delivery;quality,praise_control,false
-"Məhsul xarab gəldi, qaytarmaq istəyirəm.",negative,quality;service,negative_control,false
+"Qulaqlığı açanda artıq istifadə olunmuş kimi idi, deməli mağazanız ikinci əl bazarına da çıxıb.",negative,quality,sarcasm,True
+"Sifarişi gözləyə-gözləyə ağarmışam, kuryerə sağ olsun ki, məni bu qədər sınadı.",negative,delivery,sarcasm,True
+"Dəstək xidməti yaman operativdir, cəmi 10 gün sonra ""gözləyin"" yazdılar.",negative,service,sarcasm,True
+"Məhsul şəkildəkindən tamam fərqli gəldi, görünür sürpriz sevən komandanız var.",negative,quality,sarcasm,True
+"Bu qiymətə alıb 3 günə sındırmaq bacarığı hər adamda olmur, özümü təbrik edirəm.",negative,price;quality,sarcasm,True
+"Yeni telefonu qutudan çıxarıb şarj etdim, 5 dəqiqəyə söndü. Texnologiyanın zirvəsi.",negative,quality,sarcasm,True
+"Pulumu geri istedim, tezlikle baxacagiq dediler, indi 3 aydir o tezliyi gozleyirem.",negative,service;price,sarcasm,True
+"Kuryer sifarişi qapıya yox, qonşunun qapısına qoyub, görünür hədiyyə paylamaq kampaniyası keçirir.",negative,delivery,sarcasm,True
+"Wow, only three weeks to deliver a pair of socks. Truly record-breaking speed.",negative,delivery,sarcasm,True
+"Oh sure, because who needs a working zipper on a brand-new jacket anyway.",negative,quality,sarcasm,True
+Customer support replied in just 12 days. I'm genuinely moved by the urgency.,negative,service,sarcasm,True
+"Ну конечно, телефон проработал ровно два дня — какое потрясающее долголетие!",negative,quality,sarcasm,True
+"Курьер привёз посылку через месяц, наверное, шёл пешком из другого города. Очень оперативно.",negative,delivery,sarcasm,True
+"Əla keyfiyyət, çatdırılma bir günə gəldi.",positive,quality;delivery,praise_control,False
+"Super məhsuldur, qiymətinə görə çox sərfəlidir.",positive,price;quality,praise_control,False
+"Great service, they replaced the defective item the same day.",positive,service;quality,praise_control,False
+"Nə gözəl qablaşdırma, hər şey zədəsiz gəlib.",positive,delivery,praise_control,False
+"Отличный магазин, доставили вовремя, всё как в описании.",positive,delivery;quality,praise_control,False
+"Məhsul xarab gəldi, qaytarmaq istəyirəm.",negative,quality;service,negative_control,False
+"Telefonun batareyası gün ərzində iki dəfə bitir, amma başqa funksiyaları normal işləyir.",negative,quality,negative_control,False
+"Qutunun kənarında cızıq var, məhsulun özü isə işlək vəziyyətdədir.",negative,quality,negative_control,False
+"The package arrived on time, but one item was missing from the box.",negative,delivery;quality,negative_control,False
+"The product works, but the material feels thinner than the description suggested.",negative,quality,negative_control,False
+"На корпусе есть небольшая царапина, остальные функции работают нормально.",negative,quality,negative_control,False
