@@ -389,8 +389,8 @@ Test prosesi zamanı nəticələr avtomatik hesablanmış və aşağıdakı fayl
 
 - `results/metrics.json`: qiymətləndirmə göstəriciləri;
 - `results/ground_truth.csv`: test dataset-inin həqiqi etiketləri.
-
-Gemini API çağırışlarında iki dəfə müvəqqəti `503 UNAVAILABLE` xətası baş vermişdir. Retry mexanizmi sayəsində sorğular təkrarlanmış və hər iki Gemini konfiqurasiyasında `errors: 0` qalmışdır, yəni nəticələrə təsir etməmişdir.
+  
+Gemini API çağırışlarında iki dəfə müvəqqəti `503 UNAVAILABLE` xətası baş vermişdir (hər Gemini konfiqurasiyasında bir dəfə). Retry mexanizmi sayəsində sorğular avtomatik təkrarlanmış və hər iki konfiqurasiyada `errors: 0` qalmışdır, yəni bütün 44 rəy uğurla emal edilmişdir.
 
 ### 6. Qiymətləndirmə nəticələri
 
