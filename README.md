@@ -444,9 +444,9 @@ Eyni `test_set_2.csv` faylı Streamlit tətbiqinə CSV kimi yüklənərək toplu
 
 Bu rəylərdən 7-ci nömrəli rəy diakritiksiz, qeyri-rəsmi yazılışdadır, 25-ci rəydə isə sarkazm zahirən müsbət sözlərlə deyil, mübaliğə ilə ifadə olunmuşdur. Bu iki xüsusiyyət aşkarlanmanı çətinləşdirmiş ola bilər.
 
-**Sentiment səhvləri:** 6 rəyin (№20, 21, 22, 23, 24, 36) tonu `NEUTRAL` təyin edilmişdir. Bunlar `negative_control` qrupundakı qarışıq tonlu rəylərdir.
+**Sentiment səhvləri:** veb interfeysində 6 rəyin (№20, 21, 22, 23, 24, 36) tonu səhvən `NEUTRAL` təyin edilmişdir. Terminal qiymətləndirməsində isə sarkazm qaydaları aktiv olduqda 5, deaktiv olduqda 6 rəyin tonu səhvən `NEUTRAL` təyin edilmişdir. Bu səhvlərin hamısı `negative_control` kateqoriyasına aid rəylərdə baş vermişdir. Nəticə göstərir ki, model bəzi mənfi rəylərin ümumi tonunu düzgün müəyyənləşdirməkdə çətinlik çəkə bilir.
 
-> **Qeyd:** veb interfeysdəki Sarcasm Accuracy (90.9%) `evaluate.py` nəticələrindən (88.6% və 93.2%) bir qədər fərqlənir. Bunun səbəbi Gemini cavablarının hər işə salmada kiçik dəyişikliklər göstərə bilməsidir (deterministik olmaması).
+> **Qeyd:** Streamlit veb interfeysində əldə edilən Sarcasm Accuracy göstəricisi 90.9% olmuşdur. `evaluate.py` vasitəsilə aparılan terminal testində isə sarkazm qaydaları aktiv olduqda 88.6%, deaktiv olduqda 93.2% nəticə əldə edilmişdir. Bu fərqin dəqiq səbəbi müəyyən edilməmişdir. Fərq Gemini modelinin müxtəlif icralarda fərqli cavablar verməsi, həmçinin veb interfeys və terminal qiymətləndirməsində istifadə olunan analiz konfiqurasiyası və emal prosesindəki mümkün fərqlərlə əlaqəli ola bilər. Buna görə nəticələr ayrı-ayrı test icralarının göstəriciləri kimi təqdim olunur.
 
 ### 8. Nəticələrin təhlili
 
