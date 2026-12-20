@@ -489,6 +489,132 @@ Qiymətləndirmə prosesinin və əldə edilmiş nəticələrin təsdiqi üçün
 
 
 
+### Rus dilinin yoxlanılması
+
+Sistemin rus dilində işləməsini ayrıca yoxlamaq üçün yalnız rus dilli rəylərdən ibarət ayrıca test dəsti hazırlanmışdır: `data/test_set_ru.csv`.
+
+####  Dataset-in mənbəyi və tərkibi
+
+Dataset-in əsas hissəsi (26 rəy) rus dilində açıq e-ticarət rəyləri datasetindən (**RuReviews**, `sismetanin/rureviews`) götürülmüşdür. Bu rəylər real müştəri rəyləridir və təbii üslubda yazılmışdır: qarışıq tonlu, qeyri-rəsmi, durğu işarəsi və yazılış səhvləri olan mətnlər. Real rəylərdə sarkazm nadir rast gəlindiyindən sarkazm nümunələrini təmin etmək üçün 12 sarkastik rəy əl ilə əlavə edilmişdir.
+
+RuReviews-də yalnız ton etiketi var və o, ulduz reytinqindən avtomatik çıxarılıb. Mövzu (`topics`) və sarkazm (`is_sarcastic`) etiketləri əl ilə verilmişdir.
+
+Dataset-də cəmi **38 rəy** var: **13 sarkastik** və **25 sarkastik olmayan**.
+
+| Kateqoriya | Say | Təsvir |
+|---|---:|---|
+| `sarcasm` | 13 | Zahirən tərif kimi görünən, əslində narazılıq bildirən rəylər (12 əl ilə yazılmış, 1 real) |
+| `praise_control` | 8 | Səmimi müsbət real rəylər |
+| `mixed_control` | 6 | Həm müsbət, həm mənfi cəhətləri olan qarışıq tonlu real rəylər (`neutral`) |
+| `negative_control` | 11 | Sarkazm ehtiva etməyən mənfi real rəylər |
+
+`negative_control` qrupuna "спасибо" sözü olan, lakin sarkastik olmayan iki real rəy də daxildir (məsələn, pulun geri qaytarılmasına görə səmimi təşəkkür). Bu nümunələr sistemin yalnız müsbət sözə görə sarkazm təyin edib-etmədiyini yoxlayır.
+
+#### Testin icra edilməsi
+
+Qiymətləndirmə eyni qaydada, aşağıdakı komanda ilə aparılmışdır:
+
+```powershell
+python evaluate.py --mode all --data data/test_set_ru.csv
+```
+
+Nəticələr `results/metrics.json` və `results/ground_truth.csv` fayllarında saxlanılmışdır.
+
+#### Qiymətləndirmə nəticələri
+
+| Göstərici | Baseline | Gemini: qaydalar aktiv | Gemini: qaydalar deaktiv |
+|---|---:|---:|---:|
+| Sentiment Accuracy | 15.8% | 89.5% | 92.1% |
+| Sentiment Macro F1 | 0.091 | 0.861 | 0.902 |
+| Topic Micro F1 | 0.000 | 0.945 | 0.937 |
+| Topic Exact Match | 0.0% | 84.2% | 81.6% |
+| Sarcasm Accuracy | 65.8% | 97.4% | 97.4% |
+
+**Kateqoriyalar üzrə sentiment dəqiqliyi:**
+
+Bu göstərici hər kateqoriyada **tonun** düzgün təyin edilmə faizidir. Bu, sarkazm aşkarlanması göstəricisi deyil, onun üçün yuxarıdakı Sarcasm Accuracy göstəricisi istifadə olunur.
+
+| Kateqoriya | Rəy sayı | Baseline | Gemini: qaydalar aktiv | Gemini: qaydalar deaktiv |
+|---|---:|---:|---:|---:|
+| Sarkazm (`sarcasm`) | 13 | 0% | 100% | 100% |
+| Praise Control (`praise_control`) | 8 | 0% | 100% | 100% |
+| Mixed Control (`mixed_control`) | 6 | 100% | 66.7% | 83.3% |
+| Negative Control (`negative_control`) | 11 | 0% | 81.8% | 81.8% |
+
+####  Veb interfeysdə (Streamlit) yoxlama
+
+Eyni `test_set_ru.csv` faylı Streamlit tətbiqinə yüklənərək toplu analiz də aparılmışdır. Tətbiq 38 rəydən **12-ni sarkazm kimi** işarələmişdir.
+
+| Göstərici | Nəticə |
+|---|---:|
+| Dataset-də həqiqi sarkastik rəy | 13 |
+| Sarkazm kimi işarələnən rəy | 12 |
+| Düzgün tapılan sarkastik rəy | 12 |
+| Yanlış həyəcan (sarkastik olmayan rəyin sarkazm kimi işarələnməsi) | 0 |
+| Buraxılmış sarkastik rəy | 1 |
+| Sarcasm Precision | 100% (12/12) |
+| Sarcasm Recall | 92.3% (12/13) |
+| Sarcasm F1 | 0.960 |
+| Sarcasm Accuracy | 97.4% (37/38) |
+| Sentiment Accuracy | 89.5% (34/38) |
+
+**Buraxılmış sarkastik rəy** (tonu düzgün olaraq `NEGATIVE` təyin edilmişdir, lakin sarkazm qeydi qoyulmamışdır): *"Юбка пришла вся в пятнах. Я конечно понимаю что размер универсальный, только наверное на детей. Подойдет ребенку 10 лет"*. Bu, datasetdəki yeganə real sarkastik rəydir və sarkazm burada zahirən müsbət sözlərlə deyil, dolayı və yüngül istehza ilə ifadə olunmuşdur.
+
+**Sentiment səhvləri:** 4 rəyin tonu səhv təyin edilmişdir:
+
+- №5 ("по составу 100% полиэстер, хотя в описании указано полиэстер и хлопок") və №19 ("блуза отличная, но брюки - кошмар") `neutral` əvəzinə `NEGATIVE`;
+- №11 ("заказ так и не пришел, деньги вернули, за это спасибо") və №34 ("Товар не получила. Но спасибо, что вернули деньги") `negative` əvəzinə `NEUTRAL`.
+
+Bu rəylərin hamısı qarışıq tonludur və heç biri sarkazm kimi işarələnməmişdir.
+
+#### Nəticələrin təhlili
+
+**Baseline.** Açar sözlərə əsaslanan baseline rus dilində işləmir. O, 38 rəyin hamısına `neutral` demiş və heç bir mövzu təyin edə bilməmişdir (Topic F1 = 0). Sarcasm Accuracy göstəricisi (65.8%) real aşkarlamanı əks etdirmir, çünki bu rəqəm sarkastik olmayan rəylərin payına (25/38) bərabərdir, yəni bütün rəylərə "sarkastik deyil" deməyin nəticəsidir. `mixed_control` qrupundakı 100% də eyni səbəbdəndir: baseline hər şeyə `neutral` dediyindən neytral rəyləri təsadüfən "düzgün" təyin etmişdir.
+
+**Sarkazmın aşkarlanması.** Gemini rus dilində sarkazmı yüksək dəqiqliklə aşkarlayır: Sarcasm Accuracy hər iki konfiqurasiyada 97.4% (37/38) olmuşdur. Bütün 13 sarkastik rəyin tonu (`negative`) düzgün müəyyən edilmiş, səmimi tərif rəylərinin hamısı müsbət kimi tanınmışdır. Veb interfeysdə Precision 100%, Recall 92.3% alınmış, yanlış həyəcan olmamışdır. Xüsusilə vacibdir ki, "спасибо" sözü olan səmimi təşəkkür rəyləri sarkazm kimi işarələnməmişdir.
+
+**Sarkazm qaydalarının təsiri.** Qaydalar aktiv və deaktiv olduqda Sarcasm Accuracy eynidir (97.4%), yəni qaydalar rus dilində sarkazm aşkarlanmasına əlavə artım verməmişdir. Digər göstəricilərdə fərqlər 1 rəyə bərabərdir:
+
+- Sentiment Accuracy qaydalar deaktiv olduqda bir qədər yüksəkdir (92.1% və 89.5%);
+- Topic Micro F1 və Topic Exact Match qaydalar aktiv olduqda bir qədər yüksəkdir (0.945 və 0.937; 84.2% və 81.6%).
+
+**Qalan səhvlər.** Bütün sentiment səhvləri sarkazmla bağlı deyil. Onlar qarışıq tonlu rəylərdə baş vermişdir: model bəzi `neutral` rəyləri `negative`, bəzi "pul qaytarıldı, təşəkkür" tipli rəyləri isə `neutral` kimi təsnif etmişdir. Bu rəylər mahiyyətcə birmənalı deyil və RuReviews-dəki ton etiketləri ulduz reytinqindən avtomatik çıxarıldığı üçün bir qədər qeyri-dəqiq ola bilər.
+
+**Terminal və veb nəticələrinin müqayisəsi.** Sarcasm Accuracy üç nəticədə də eynidir (97.4%). Sentiment Accuracy terminalda qaydalar aktiv olduqda 89.5%, deaktiv olduqda 92.1%, veb interfeysdə 89.5% olmuşdur.
+
+**Datasetin xüsusiyyəti.** 13 sarkastik rəydən 12-si əl ilə yazılmışdır və sarkazm aydın ifadə olunmuşdur, real sarkazm isə yalnız 1 nümunədir. Məhz o nümunə buraxılmışdır. Bu, sistemin əsas zəifliyinin dolayı və yüngül sarkazm olduğunu göstərir.
+
+####  Rus dili üzrə ümumi nəticə
+
+- Gemini rus dilində də sarkazmı yüksək dəqiqliklə aşkarlayır (Sarcasm Accuracy 97.4%, Precision 100%, Recall 92.3%);
+- sistem səmimi tərifi və adi mənfi rəyləri, o cümlədən "спасибо" sözü olanları, sarkazm kimi yanlış təsnif etmir;
+- baseline rus dilində işləmir: Sentiment Accuracy 15.8%, mövzu təyini 0%;
+- sarkazm qaydalarının əlavə edilməsi rus dilində də Sarcasm Accuracy-ni artırmamışdır, bu nəticə azərbaycan və ingilis dilləri üzrə nəticə ilə üst-üstə düşür;
+- sistemin əsas zəif tərəfi dolayı və yüngül istehzalı sarkazmın buraxılmasıdır.
+
+#### Terminal və veb interfeys görüntüləri
+
+**Şəkil 1.** Rus dili test dəstində Baseline modelinin nəticələri.
+
+<img width="1002" height="427" alt="image" src="https://github.com/user-attachments/assets/27396dd5-a919-45bb-917b-3db9dcc88e07" />
+
+
+**Şəkil 2.** Rus dili test dəstində Gemini modelinin sarkazm qaydaları aktiv olduqda nəticələri.
+
+<img width="967" height="427" alt="image" src="https://github.com/user-attachments/assets/b2211095-34a0-447c-971d-71c6260d9cde" />
+
+
+**Şəkil 3.** Rus dili test dəstində Gemini modelinin sarkazm qaydaları deaktiv olduqda nəticələri.
+
+<img width="1017" height="426" alt="image" src="https://github.com/user-attachments/assets/cd8a57d5-18c7-4d06-95fe-bb9c45a45881" />
+
+
+**Şəkil 4.** Streamlit veb interfeysində `test_set_ru.csv` faylının yüklənməsi və toplu analiz nəticəsi (12 rəy sarkazm kimi işarələnmişdir).
+<img width="1220" height="797" alt="image" src="https://github.com/user-attachments/assets/9d17cdf8-98ea-499d-95a3-ed1a901e2477" />
+
+
+
+
 ##  Sarkazm probleminin idarə edilməsi
 <img width="1316" height="770" alt="image" src="https://github.com/user-attachments/assets/00592b78-c7ef-4e48-92af-bfd751566b0e" />
 
