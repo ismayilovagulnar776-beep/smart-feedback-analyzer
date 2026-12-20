@@ -1,3 +1,4 @@
+```csv
 text,sentiment,topics,category,is_sarcastic
 "Qulaqlığı açanda artıq istifadə olunmuş kimi idi, deməli mağazanız ikinci əl bazarına da çıxıb.",negative,quality,sarcasm,True
 "Sifarişi gözləyə-gözləyə ağarmışam, kuryerə sağ olsun ki, məni bu qədər sınadı.",negative,delivery,sarcasm,True
@@ -9,7 +10,7 @@ text,sentiment,topics,category,is_sarcastic
 "Kuryer sifarişi qapıya yox, qonşunun qapısına qoyub, görünür hədiyyə paylamaq kampaniyası keçirir.",negative,delivery,sarcasm,True
 "Wow, only three weeks to deliver a pair of socks. Truly record-breaking speed.",negative,delivery,sarcasm,True
 "Oh sure, because who needs a working zipper on a brand-new jacket anyway.",negative,quality,sarcasm,True
-Customer support replied in just 12 days. I'm genuinely moved by the urgency.,negative,service,sarcasm,True
+"Customer support replied in just 12 days. I'm genuinely moved by the urgency.",negative,service,sarcasm,True
 "Ну конечно, телефон проработал ровно два дня — какое потрясающее долголетие!",negative,quality,sarcasm,True
 "Курьер привёз посылку через месяц, наверное, шёл пешком из другого города. Очень оперативно.",negative,delivery,sarcasm,True
 "Əla keyfiyyət, çatdırılma bir günə gəldi.",positive,quality;delivery,praise_control,False
@@ -23,3 +24,24 @@ Customer support replied in just 12 days. I'm genuinely moved by the urgency.,ne
 "The package arrived on time, but one item was missing from the box.",negative,delivery;quality,negative_control,False
 "The product works, but the material feels thinner than the description suggested.",negative,quality,negative_control,False
 "На корпусе есть небольшая царапина, остальные функции работают нормально.",negative,quality,negative_control,False
+"Sifarişim o qədər gecikdi ki, artıq həmin məhsula ehtiyacım qalmamışdı.",negative,delivery,sarcasm,True
+"Telefonu tam doldurdum, cibimə qoyana qədər enerji bitdi; portativ enerji bankı kimi istifadə etmək olur.",negative,quality,sarcasm,True
+"Geri ödəniş müraciətim hələ də araşdırılır; yəqin ki, arxeoloqlar tapandan sonra xəbər edəcəklər.",negative,service;price,sarcasm,True
+"Rəfdəki ölçü ilə göndərilən ölçü arasında elə fərq var ki, iki ayrı məhsul sifariş etdiyimi düşündüm.",negative,quality,sarcasm,True
+"Quraşdırma təlimatını oxuyandan sonra rəfi yığmaq əvəzinə mühəndislik kursuna yazılmaq qərarına gəldim.",negative,quality,sarcasm,True
+"Kuryer bağlamanı binanın girişində qoyub gedib; qapıya çatdırılma xidmətini yəqin xəritədə nəzərdə tutublar.",negative,delivery,sarcasm,True
+"The replacement part arrived after I had already repaired the device myself. The timing could not be more useful.",negative,delivery;service,sarcasm,True
+"I pressed the power button so many times that I began to wonder whether it was just a decorative feature.",negative,quality,sarcasm,True
+"The size chart must be written for a different species; none of the measurements match the item I received.",negative,quality,sarcasm,True
+"I contacted support before lunch and got an answer three days later, just in time for a completely different problem.",negative,service,sarcasm,True
+"Sifarişim iki gün ərzində çatdırıldı və bağlama salamat idi.",positive,delivery,praise_control,False
+"Telefonun batareyası bir gün normal işləyir, axşam isə yenidən şarj tələb edir.",negative,quality,negative_control,False
+"Geri ödəniş müraciətim qəbul edildi və məbləğ kartıma qaytarıldı.",positive,service;price,praise_control,False
+"Göndərilən məhsul sifariş etdiyim ölçüyə uyğundur.",positive,quality,praise_control,False
+"Təlimat aydın yazılıb, rəfi əlavə kömək olmadan quraşdırdım.",positive,quality,praise_control,False
+"Kuryer bağlamanı mənzilin qapısına qədər gətirdi.",positive,delivery,praise_control,False
+"The replacement part arrived the next morning and fit the device correctly.",positive,delivery;quality,praise_control,False
+"The power button works reliably every time I press it.",positive,quality,praise_control,False
+"The measurements in the size chart matched the item I received.",positive,quality,praise_control,False
+"Customer support replied within an hour and explained the next steps clearly.",positive,service,praise_control,False
+```
