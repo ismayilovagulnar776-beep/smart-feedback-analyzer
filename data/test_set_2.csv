@@ -1,4 +1,3 @@
-
 text,sentiment,topics,category,is_sarcastic
 "Qulaqlığı açanda artıq istifadə olunmuş kimi idi, deməli mağazanız ikinci əl bazarına da çıxıb.",negative,quality,sarcasm,True
 "Sifarişi gözləyə-gözləyə ağarmışam, kuryerə sağ olsun ki, məni bu qədər sınadı.",negative,delivery,sarcasm,True
@@ -44,4 +43,3 @@ text,sentiment,topics,category,is_sarcastic
 "The power button works reliably every time I press it.",positive,quality,praise_control,False
 "The measurements in the size chart matched the item I received.",positive,quality,praise_control,False
 "Customer support replied within an hour and explained the next steps clearly.",positive,service,praise_control,False
-```
