@@ -291,7 +291,7 @@ Baseline 20 rəyin 8-də Gemini ilə fərqli ton verib (12/20 uyğunluq). Ən va
 **Nəticə:** Açar söz qaydaları sadə və birmənalı rəylərdə (#1, #2, #4, #7, #9, #10, #13, #14) Gemini ilə eyni cavab verir. Fərq kontekst tələb edən hallarda (sarkazm, qarışıq rəy, siyahıda olmayan ifadə) yaranır. Bu da LLM seçimini əsaslandırır.
 
 
-**Sarkazm aşkarlama qaydalarının müstəqil qiymətləndirilməsi**
+**Sarkazm Aşkarlama Qaydalarının Müstəqil Qiymətləndirilməsi**
 
 
 **1.Testin məqsədi**
