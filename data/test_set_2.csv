@@ -1,4 +1,4 @@
-```csv
+
 text,sentiment,topics,category,is_sarcastic
 "Qulaqlığı açanda artıq istifadə olunmuş kimi idi, deməli mağazanız ikinci əl bazarına da çıxıb.",negative,quality,sarcasm,True
 "Sifarişi gözləyə-gözləyə ağarmışam, kuryerə sağ olsun ki, məni bu qədər sınadı.",negative,delivery,sarcasm,True
