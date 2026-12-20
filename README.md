@@ -450,19 +450,22 @@ Bu rəylərdən 7-ci nömrəli rəy diakritiksiz, qeyri-rəsmi yazılışdadır,
 
 ### 8. Nəticələrin təhlili
 
-**Baseline ilə müqayisə.** Açar sözlərə əsaslanan baseline bütün göstəricilərdə Gemini-dən xeyli geridə qalır. O, rəylərin 44-dən 36-na `neutral` demiş, sarkastik rəylərin yalnız 2-sini mənfi kimi tanımışdır. Baseline-ın Sarcasm Accuracy göstəricisi (47.7%) də real aşkarlamanı əks etdirmir, çünki bu rəqəm sadəcə bütün rəylərə "sarkastik deyil" deməyin nəticəsidir (21/44). Bu, sarkazmın sadə söz uyğunluğu ilə aşkarlanmasının çətin olduğunu göstərir.
+Aparılan müstəqil test göstərir ki, Gemini modeli fərqli ifadə və cümlə quruluşları ilə təqdim olunan sarkastik rəyləri aşkarlaya bilir. Test zamanı həm sarkastik nümunələr, həm də səmimi müsbət və adi mənfi rəylər istifadə edilmişdir. Bu yanaşma sistemin yalnız sarkazmı tapmaq deyil, onu digər rəy növlərindən fərqləndirmək qabiliyyətini də yoxlamağa imkan vermişdir.
 
-**Sarkazm qaydalarının təsiri.** Aparılmış qiymətləndirmənin nəticələri göstərir ki, Gemini modeli hər iki konfiqurasiyada sarkastik rəylərin tonunu (`negative`) bütün 23 nümunədə düzgün müəyyən etmişdir. Sarkazm qaydaları aktiv olduqda Sentiment Accuracy 86.4%-dən 88.6%-ə, Sentiment Macro F1 0.630-dan 0.636-ya, Topic Micro F1 isə 0.879-dan 0.898-ə yüksəlmişdir.
+Streamlit veb interfeysində aparılan toplu analiz zamanı 44 rəydən 19-u sarkastik kimi müəyyən edilmişdir. Bu nəticələrə əsasən:
 
-Lakin əsas göstərici olan Sarcasm Accuracy qaydalar aktiv olduqda 88.6%, deaktiv olduqda isə 93.2% olmuşdur. Bu, qaydaların sarkazm aşkarlanması dəqiqliyinə əlavə artım vermədiyini göstərir.
+- **Precision: 100%.** Sarkazm kimi işarələnən 19 rəyin hamısı həqiqətən sarkastik olmuşdur;
+- **Recall: 82.6%.** Dataset-dəki 23 sarkastik rəydən 19-u aşkarlanmışdır;
+- **F1-score: 0.905.** Precision və Recall göstəricilərinin harmonik ortasıdır;
+- **Accuracy: 90.9%.** 44 nümunədən 40-ı düzgün təsnif edilmişdir.
 
-**Negative Control qrupu.** Bu qrupda nəticə qaydalar aktiv olduqda 14.3%-dən 28.6%-ə yüksəlmişdir. Qrupdakı səhvlərin hamısı qarışıq tonlu rəylərdə baş vermişdir (məsələn, "...amma başqa funksiyaları normal işləyir"). Model belə rəyləri `neutral` kimi təsnif etmişdir, dataset-də isə `neutral` etiketi olmadığı üçün onlar `negative` sayılmışdır. Yəni bu səhvlər sarkazm aşkarlanmasının uğursuzluğu deyil, etiketləmə qaydasının məhdudiyyətidir. Eyni səbəbdən dataset-də həqiqi `neutral` nümunəsi olmadığından Sentiment Macro F1 göstəricisi (0.636) real keyfiyyətdən aşağı görünür.
+Nəticələr göstərir ki, veb interfeysində sistem yanlış həyəcan yaratmamış, yəni sarkastik olmayan rəyləri sarkazm kimi işarələməmişdir. Bununla belə, 4 sarkastik rəy aşkarlanmadığı üçün Recall göstəricisinin daha da yaxşılaşdırılmasına ehtiyac vardır.
 
-**Veb interfeysdəki nəticə.** Streamlit tətbiqi sarkastik rəylərin 19-unu tapmış və heç bir sarkastik olmayan rəyi sarkazm kimi işarələməmişdir (Precision 100%, Recall 82.6%). Bu, sistemin əsas riskinin yanlış həyəcan deyil, bəzi sarkastik rəylərin buraxılması olduğunu göstərir.
+Terminal qiymətləndirməsində isə sarkazm qaydaları aktiv olduqda ümumi Sarcasm Accuracy 88.6%, qaydalar deaktiv olduqda 93.2% olmuşdur. Sentiment Accuracy və Topic Micro F1 göstəricilərində qaydalar aktiv konfiqurasiya kiçik fərqlə daha yaxşı nəticə göstərmişdir. Lakin sarkazm aşkarlanması üzrə nəticə qaydaların aktivləşdirilməsinin bütün göstəricilərdə avtomatik yaxşılaşma yaratmadığını göstərir.
 
-**Məhdudiyyətlər.** Dataset kiçikdir (44 rəy), rus dilində yalnız 4 nümunə var və hər konfiqurasiya `evaluate.py` ilə bir dəfə işə salınmışdır. Qaydalar aktiv və deaktiv konfiqurasiyalar arasındakı fərqlər 1-2 nümunəyə bərabərdir (məsələn, 39/44 ilə 38/44), ona görə də bu fərqlər statistik cəhətdən əhəmiyyətli sayılmamalıdır.
+Terminal və Streamlit nəticələri arasında müəyyən fərq müşahidə edilmişdir. Bu fərqin səbəbi tam müəyyən edilmədiyindən nəticələr fərqli icralarda əldə edilmiş göstəricilər kimi qiymətləndirilməli, onların fərqini yalnız modelin deterministik olmaması ilə izah etmək olmaz. Gələcək yoxlamalarda eyni analiz konfiqurasiyasının, prompt-un və model parametrlərinin istifadə olunması təmin edilməlidir.
 
-**Ümumi nəticə:** Eksperiment göstərir ki, Gemini modeli baseline-dan qat-qat güclüdür (Sentiment Accuracy 18.2% → 86-89%, Topic Micro F1 0.543 → 0.88-0.90) və sarkazmı üç dildə yüksək dəqiqliklə aşkarlayır. Sarkazm qaydalarının əlavə edilməsi sentiment və mövzu təhlilində kiçik yaxşılaşma yaratsa da, müstəqil test dataset-i üzərində sarkazm aşkarlanmasının dəqiqliyini artırmamışdır. Qaydaların sarkazm aşkarlanmasına töhfəsini yaxşılaşdırmaq üçün əlavə təkmilləşdirməyə ehtiyac var. Bunun üçün daha böyük dataset, təkrarlanan testlər və qarışıq tonlu rəylər üçün ayrıca etiket (məsələn, `neutral` və ya `mixed`) təklif olunur.
+Yekun olaraq, layihədə hazırlanmış sarkazm qaydaları modelin rəy tonunu və mövzularını müəyyənləşdirməsinə əlavə kontekst verir. Müstəqil test nəticələri sistemin sarkazm aşkarlama qabiliyyətini nümayiş etdirsə də, bəzi dolayı, mübaliğəli və qeyri-rəsmi yazılışlı ifadələrin aşkarlanması üzərində əlavə təkmilləşdirmə aparılmalıdır. Bu nəticələr gələcəkdə qaydaların genişləndirilməsi və modelin müxtəlif dillərdə və ifadə formalarında daha etibarlı işləməsi üçün əsas yaradır.
 
 ### 9. Terminal və veb interfeys görüntüləri
 
