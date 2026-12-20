@@ -613,7 +613,7 @@ Bu rəylərin hamısı qarışıq tonludur və heç biri sarkazm kimi işarələ
 <img width="1220" height="797" alt="image" src="https://github.com/user-attachments/assets/9d17cdf8-98ea-499d-95a3-ed1a901e2477" />
 
 
-
+**İstifadə olunan model:** `gemini-3.5-flash-lite` (Google Gemini API). Qaydalar aktiv və deaktiv konfiqurasiyalarda eyni model istifadə edilmiş, yalnız əlavə sarkazm qaydalarının tətbiqi dəyişdirilmişdir.
 
 ##  Sarkazm probleminin idarə edilməsi
 <img width="1316" height="770" alt="image" src="https://github.com/user-attachments/assets/00592b78-c7ef-4e48-92af-bfd751566b0e" />
