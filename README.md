@@ -83,37 +83,37 @@ Sistem aşağıdakı ardıcıllıqla işləyir:
 ```
 
 ### Layihə strukturu
-
 ```
 smart-feedback-analyzer/
 ├── .streamlit/
-│   └── config.toml        # Streamlit görünüş və server ayarları
+│   └── config.toml          # Streamlit görünüş və server ayarları
 ├── data/
-│   ├── sample_reviews.csv # demo üçün nümunə rəylər (toplu analiz)
-│   └── test_set.csv       # 20 əl ilə etiketlənmiş test nümunəsi (evaluate.py üçün)
+│   ├── sample_reviews.csv   # Demo üçün nümunə rəylər (toplu analiz)
+│   ├── test_set.csv         # 20 əl ilə etiketlənmiş test nümunəsi
+│   ├── test_set_2.csv       # 44 əl ilə etiketlənmiş rəy (müstəqil sarkazm yoxlaması və ablation testi)
+│   └── test_set_ru.csv      # 38 rusdilli rəy (rus dili üzrə ayrıca qiymətləndirmə)
 ├── results/
-│   └── .gitkeep           # evaluate.py nəticələri buraya yazılır
+│   └── .gitkeep             # evaluate.py nəticələri buraya yazılır
 ├── src/
 │   ├── __init__.py
-│   ├── preprocess.py      # mətnin təmizlənməsi, boş/uzun mətn yoxlaması, dilin təyini
-│   ├── analyzer.py        # Gemini API çağırışı, prompt, JSON parse, retry
-│   ├── baseline.py        # açar söz qaydaları (müqayisə və API-siz rejim)
-│   ├── schemas.py         # Pydantic sxemi (icazəli ton və mövzular)
-│   └── stats.py           # ton faizləri, mövzu sayları, orta confidence
+│   ├── preprocess.py        # Mətnin təmizlənməsi, boş/uzun mətn yoxlaması, dilin təyini
+│   ├── analyzer.py          # Gemini API çağırışı, prompt, JSON parse, retry
+│   ├── baseline.py          # Açar söz qaydaları (müqayisə və API-siz rejim)
+│   ├── schemas.py           # Pydantic sxemi (icazəli ton və mövzular)
+│   └── stats.py             # Ton faizləri, mövzu sayları, orta confidence
 ├── tests/
-│   ├── test_analyzer.py   # analyzer testləri (LLM mock edilir)
-│   ├── test_evaluate.py   # qiymətləndirmə metriklərinin testləri
-│   ├── test_preprocess.py # təmizləmə və yoxlama testləri
-│   └── test_stats.py      # statistika hesablamalarının testləri
-├── .env.example           # API açarı şablonu (real açar yoxdur)
-├── .gitignore             # .env və secrets GitHub-a yüklənmir
-├── app.py                 # Streamlit interfeysi (giriş nöqtəsi)
-├── evaluate.py            # test setində dəqiqlik, baseline müqayisəsi, ablation
-├── pytest.ini             # pytest konfiqurasiyası
-├── requirements.txt       # asılılıqlar
+│   ├── test_analyzer.py     # Analyzer testləri (LLM mock edilir)
+│   ├── test_evaluate.py     # Qiymətləndirmə metriklərinin testləri
+│   ├── test_preprocess.py   # Təmizləmə və yoxlama testləri
+│   └── test_stats.py        # Statistika hesablamalarının testləri
+├── .env.example             # API açarı şablonu (real açar yoxdur)
+├── .gitignore               # .env və secrets GitHub-a yüklənmir
+├── app.py                   # Streamlit interfeysi (giriş nöqtəsi)
+├── evaluate.py              # Test setində dəqiqlik, baseline müqayisəsi, ablation
+├── pytest.ini               # Pytest konfiqurasiyası
+├── requirements.txt         # Asılılıqlar
 └── README.md
 ```
-
 ### Modulların məsuliyyəti
 
 | Modul | Rolu |
